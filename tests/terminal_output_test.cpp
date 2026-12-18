@@ -6,6 +6,7 @@
 
 #include "platform/terminal.hpp"
 #include "platform/terminal_output.hpp"
+#include "scripted_terminal.hpp"
 #include "text/utf8.hpp"
 #include "ui/screen.hpp"
 
@@ -335,4 +336,42 @@ TEST_CASE("vt100: a Screen sends box lines in the line-drawing set and draws '�
     CHECK(t.written.find("a\x1b(0q\x1b(Bb") != std::string::npos);
     set_vt100_text(false);
     CHECK(text_columns("Open…") == 5);
+}
+
+// Issue 28: a terminal that draws 📁 one column wide, where mod counts two, must still end up
+// with what mod meant: the row while it is shown, and the text that replaces it afterwards.
+TEST_CASE("a terminal that counts a wide character as one column still shows each frame as drawn") {
+    for (const bool narrow : {false, true}) {
+        CAPTURE(narrow);
+        RecordingTerminal term;
+        Screen screen(term);
+        screen.resize({2, 20});
+        mod::testing::VtScreen vt(2, 20);
+        vt.set_wide_as_narrow(narrow);
+        auto frame = [&] {
+            term.written.clear();
+            REQUIRE(screen.flush());
+            vt.feed(term.written);
+        };
+        // The editor's text.
+        screen.print(0, 0, 20, "  1 alpha    bravo", Attr{});
+        frame();
+        // The file dialog's row over it, then the same row highlighted.
+        for (const Attr a : {Attr{}, Attr{1, 2, 0}}) {
+            screen.print(0, 0, 20, std::string(20, ' '), a);
+            screen.print(0, 1, 20, "📁", a);
+            screen.print(0, 4, 20, "notes", a);
+            screen.print(0, 14, 20, "12-01", a);
+            frame();
+            CHECK(vt.cell(0, 1) == "📁");
+            CHECK(vt.cell(0, 3) == " ");  // the space between the icon and the name stays
+            CHECK(vt.row(0).substr(vt.row(0).find("notes")) == "notes     12-01 ");
+            if (narrow) CHECK(vt.cell(0, 2) == " ");  // the column the terminal did not draw is blank
+        }
+        // Esc: the editor's text again, and nothing of the dialog left in it.
+        screen.print(0, 0, 20, std::string(20, ' '), Attr{});
+        screen.print(0, 0, 20, "  1 alpha    bravo", Attr{});
+        frame();
+        CHECK(vt.row(0) == std::string("  1 alpha    bravo  "));
+    }
 }
