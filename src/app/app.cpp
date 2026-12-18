@@ -1344,6 +1344,9 @@ void App::run_command(CommandId id) {
     }
     last_visual_.reset();
     switch (id) {
+        case CommandId::New:
+            if (auto s = open_new_document(std::nullopt); !s) set_status(std::format("cannot make a new document: {}", s.error().message));
+            break;
         case CommandId::Open:
             open_file_dialog(FileDialogMode::open, [this](const fs::path& p) {
                 if (auto s = open_new_document(p); !s) {

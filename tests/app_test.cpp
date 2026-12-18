@@ -575,7 +575,7 @@ TEST_CASE("the menu takes clicks while it is shown") {
     const auto run = run_app("mouse-menu", "text\n",
                              {{"Esc shows the bar", "\x1b", [](const VtScreen& s) { return s.row(0).find("File") != std::string::npos; }},
                               {"click File", click(0, 2), [](const VtScreen& s) { return s.contains("Save As"); }},
-                              {"click Save As…", click(3, 4), [](const VtScreen& s) { return s.contains(" Save As "); }},
+                              {"click Save As…", click(4, 4), [](const VtScreen& s) { return s.contains(" Save As "); }},
                               {"Esc closes the dialog", "\x1b", [](const VtScreen& s) { return !s.contains(" Save As "); }},
                               {"quit", "\x11", nullptr}});
     check_steps(run);
@@ -801,5 +801,31 @@ TEST_CASE("a click on a find bar toggle flips it") {
                               {"click Word", click(11, word_col), bar_has("[x] Word Alt+W")},
                               {"whole words only now", "", bar_has("1 of 1")},
                               {"quit", "\x1b\x11", nullptr}});
+    check_steps(run);
+}
+
+TEST_CASE("File > New (Ctrl+N) opens an empty untitled document; an empty untitled one already shown stays") {
+    auto title = [](std::string want) {
+        return [want](const VtScreen& s) { return !s.titles().empty() && s.titles().back() == want; };
+    };
+    auto untitled_rows = [](const VtScreen& s) {
+        int n = 0;
+        for (int r = 0; r < s.rows(); ++r) n += s.row(r).find("[untitled]") != std::string::npos;
+        return n;
+    };
+    const auto run = run_app("file-new", {File{"a.txt", "alpha\n"}},
+                             {{"at start", "", title("mod:a.txt")},
+                              {"Ctrl+N", "\x0e", title("mod:[untitled]")},
+                              {"Documents lists a.txt and one untitled", "\x1bxd",
+                               [&](const VtScreen& s) { return s.contains("a.txt") && untitled_rows(s) == 2; }},
+                              {"close the menu", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
+                              {"Ctrl+N again keeps the empty one", "\x0e\x1bxd",
+                               [&](const VtScreen& s) { return untitled_rows(s) == 2; }},
+                              {"close the menu again", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
+                              {"File > New from the menu after typing opens a second", "x\x1bxfn", title("mod:[untitled]")},
+                              {"Documents lists two untitled", "\x1bxd", [&](const VtScreen& s) { return untitled_rows(s) == 3; }},
+                              {"close the Documents menu", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
+                              {"quit asks about the typed one", "\x11", [](const VtScreen& s) { return s.contains("Discard"); }},
+                              {"Discard", "d", nullptr}});
     check_steps(run);
 }
