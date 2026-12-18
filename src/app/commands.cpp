@@ -9,6 +9,7 @@ namespace {
 using C = CommandId;
 
 constexpr std::array<CommandInfo, kCommandCount> kTable{{
+    {C::New, "New", "New"},
     {C::Open, "Open", "Open…"},
     {C::Save, "Save", "Save"},
     {C::SaveAs, "SaveAs", "Save As…"},

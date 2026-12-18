@@ -24,6 +24,7 @@ constexpr std::uint8_t Ct = kCtrl;
 // The defaults. Order matters only for `binding_label`, which shows a command's first binding.
 constexpr KeyBinding kBindings[] = {
     {ctrl('s'), C::Save},
+    {ctrl('n'), C::New},
     {k(Key::Home, Ct), C::MoveDocStart},
     {k(Key::End, Ct), C::MoveDocEnd},
     {ctrl('z'), C::Undo},
