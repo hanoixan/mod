@@ -84,6 +84,13 @@ A **focus zone** is where keys go; the focused button, header or list is drawn i
 - **State changes:** pastes into the text field that has focus (the File field, the filter or the folder name); ignored in any other zone. A paste into the File field runs [search_field](#function-search_field), with the list rows of the last render.
 - **Access:** App.dispatch, for a `PasteEvent`.
 
+### function: select_all
+
+- **Inputs:** none.
+- **Returns:** `bool`: false when no text field has the keys (the list or a button has the focus).
+- **State changes:** [TextField.select_all](./text_field.hpp.skel.md#function-select_all) on the field that has the keys: the folder or filter field while open, else the File field when focused.
+- **Access:** App, for Select All while the dialog is open.
+
 ### function: render
 
 - **Inputs:** a `Screen&`; `area`: a [Rect](./screen.hpp.skel.md#symbol-rect), the body rows.

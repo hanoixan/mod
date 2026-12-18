@@ -37,6 +37,7 @@ Plain typing keys (letters, digits, Shift with them) and Esc cannot be bound. Ct
 | `Ctrl+K` | Cut to Line End |
 | `Ctrl+C` | Copy |
 | `Ctrl+V` | Paste |
+| `Ctrl+Shift+A` | Select All (in a field, its text) |
 | `Enter` | Newline |
 | `Tab` | Insert Tab: spaces to the next tab stop, or a tab, as the `tab_inserts` setting says |
 | `Shift+Tab` | Outdent: remove an indent from the line, or from each line of the selection |

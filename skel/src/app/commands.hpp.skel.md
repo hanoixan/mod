@@ -19,7 +19,7 @@ The closed set of user-level commands. Keys (through [Keymap](./keymap.hpp.skel.
 
 - **Files:** `Open` (a new document, or a switch to one already open), `Save`, `SaveAs`, `CloseDocument` (File > Close), `Reload` (File > Reload: the document from its file again, asking first if it has unsaved changes), `Suspend` (stops mod as a shell job), `ClearHistory`, `TrimHistory`, `Exit`. `ClearHistory` and `TrimHistory` have no menu item: they are run from the Undo History pane (C and P), and can be given keys in the Key Bindings editor.
 - **History:** `Undo`, `Redo`, `UndoHistory` (opens the [HistoryView](../ui/history_view.hpp.skel.md#class-historyview) panel), `NextBranch`, `PrevBranch`.
-- **Clipboard:** `Cut`, `CutToLineEnd`, `Copy`, `Paste`.
+- **Clipboard:** `Cut`, `CutToLineEnd`, `Copy`, `Paste`, `SelectAll` (the whole document; with the find bar, another prompt or the file dialog's field taking keys, App gives it to that field's `select_all` instead).
 - **Search and navigation:** `Find`, `FindNext`, `FindPrev`, `GotoLine`.
 - **View toggles:** `ToggleLineNumbers`, `ToggleSyntax` (also Markdown styling), `ToggleWordWrap`, `ToggleViewMode` ("View Mode"; `command_by_name("ToggleReadOnly")`, its old name, returns it), `PinFolderTree` ("Pin Folder Tree": pins or unpins the folder tree, for the session). **Views:** `Split`, `Unsplit` (no default keys).
 - **Options:** `Colors` (opens the [ColorsView](../ui/colors_view.hpp.skel.md#class-colorsview) editor), `KeyBindings` (opens the [KeymapView](../ui/keymap_view.hpp.skel.md#class-keymapview) editor), `UserSettings` (opens the [SettingsView](../ui/settings_view.hpp.skel.md#class-settingsview) panel), and `RecentSetting1` … `RecentSetting5`, the Options menu's recent-settings items, newest first. The five are consecutive, so [recent_setting_command](#function-recent_setting_command) and [recent_setting_index](#function-recent_setting_index) convert between a position and the command by arithmetic. Their menu labels are built by MenuBar, so their `menu_label` is empty.
@@ -101,6 +101,6 @@ The twelve `Move…` values come in the order of [Motion](../edit/editor.hpp.ske
 ## function: command_edits
 
 - **Inputs:** a `CommandId`.
-- **Returns:** whether the command changes the document's text or its history: `Undo`, `Redo`, `UndoHistory`, `NextBranch`, `PrevBranch`, `ClearHistory`, `TrimHistory`, `Cut`, `CutToLineEnd`, `Paste`, `Newline`, `InsertTab`, `Outdent` and the four deletes. Everything else, including the motions, the selection motions, Copy, Find and the file commands, does not.
+- **Returns:** whether the command changes the document's text or its history: `Undo`, `Redo`, `UndoHistory`, `NextBranch`, `PrevBranch`, `ClearHistory`, `TrimHistory`, `Cut`, `CutToLineEnd`, `Paste`, `Newline`, `InsertTab`, `Outdent` and the four deletes. Everything else, including the motions, the selection motions, SelectAll, Copy, Find and the file commands, does not.
 - **State changes:** none.
 - **Access:** App, which refuses these in view mode.

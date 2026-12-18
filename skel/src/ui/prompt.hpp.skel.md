@@ -75,6 +75,13 @@ The bottom-of-screen input bar and its modal overlays. It is a single reusable l
 - **State changes:** replaces the searcher; closes an open `find` or `replace` prompt, whose match belonged to the old document.
 - **Access:** App, after rebuilding the Searcher.
 
+### function: select_all
+
+- **Inputs:** none.
+- **Returns:** `bool`: false when closed or an info prompt.
+- **State changes:** marks the active field's whole text selected (nothing, when empty), drawn in reverse. The next key ends it: a printable character replaces the text, Backspace or Delete empties it, any other key acts as usual; a paste replaces the text.
+- **Access:** App, for Select All while a prompt is open.
+
 ### function: handle_event
 
 - **Inputs:** an `InputEvent`. In the find bar, Down and F3 find the next match and Up and Shift+F3 the previous, from the cursor, while the field keeps the keys; Enter and Shift+Enter (told apart only with the kitty keyboard protocol) as before; Alt+R, Alt+C and Alt+W flip the toggles.

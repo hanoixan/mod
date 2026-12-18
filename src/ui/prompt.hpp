@@ -35,6 +35,9 @@ public:
     bool is_open() const noexcept { return open_; }
     PromptKind kind() const noexcept { return kind_; }
     Outcome handle_event(const InputEvent& event);
+    // Select All in the field being typed in: typing or a paste then replaces its text, Backspace
+    // or Delete empties it, any other key ends the selection. False when no field takes text.
+    bool select_all();
     // Rows the open prompt needs above the status line on a `screen_rows` × `screen_cols` screen.
     int rows_wanted(int screen_rows, int screen_cols) const;
     void render(Screen& screen, Rect area) const;
@@ -55,6 +58,7 @@ private:
     struct Field {
         std::string text;
         std::size_t cursor = 0;  // byte offset
+        bool all = false;        // Select All: the whole text, until the next key
     };
 
     void reset(PromptKind kind);

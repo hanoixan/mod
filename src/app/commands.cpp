@@ -28,6 +28,7 @@ constexpr std::array<CommandInfo, kCommandCount> kTable{{
     {C::CutToLineEnd, "CutToLineEnd", "Cut to Line End"},
     {C::Copy, "Copy", "Copy"},
     {C::Paste, "Paste", "Paste"},
+    {C::SelectAll, "SelectAll", "Select All"},
     {C::Find, "Find", "Find/Replace"},
     {C::FindNext, "FindNext", "Find Next"},
     {C::FindPrev, "FindPrev", "Find Previous"},

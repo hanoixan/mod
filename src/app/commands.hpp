@@ -31,6 +31,7 @@ enum class CommandId {
     CutToLineEnd,
     Copy,
     Paste,
+    SelectAll,
     // Search and navigation.
     Find,
     FindNext,
