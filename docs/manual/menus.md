@@ -18,7 +18,7 @@ Open…, Save, Save As…, Close, Reload, Suspend, Exit. Open… opens the file 
 
 ## Edit
 
-Undo, Redo, Undo History…, Next Branch, Previous Branch, Cut, Cut to Line End, Copy, Paste, Find/Replace, Find Next, Find Previous, Go to Line…. See [Undo history](undo-history.md) and [Search and replace](search.md).
+Undo, Redo, Undo History…, Next Branch, Previous Branch, Cut, Cut to Line End, Copy, Paste, Select All, Find/Replace, Find Next, Find Previous, Go to Line…. See [Undo history](undo-history.md) and [Search and replace](search.md).
 
 ## View
 

@@ -37,6 +37,7 @@ std::vector<Menu> menu_table() {
           {"Cut to Line End", 'l', C::CutToLineEnd, false},
           {"Copy", 'c', C::Copy, false},
           {"Paste", 'p', C::Paste, false},
+          {"Select All", 'a', C::SelectAll, false},
           {"Find/Replace", 'f', C::Find, false},
           {"Find Next", 'n', C::FindNext, false},
           {"Find Previous", 'i', C::FindPrev, false},

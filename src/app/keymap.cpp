@@ -32,6 +32,7 @@ constexpr KeyBinding kBindings[] = {
     {ctrl('v'), C::Paste},
     {ctrl('f'), C::Find},
     {ctrl('a'), C::MoveLineStart},
+    {KeyEvent{Key::CtrlLetter, U'a', Ct | S}, C::SelectAll},  // a terminal without the kitty keyboard sends Ctrl+A for it
     {ctrl('e'), C::MoveLineEnd},
     {k(Key::Left, Ct), C::MoveWordLeft},
     {k(Key::Right, Ct), C::MoveWordRight},

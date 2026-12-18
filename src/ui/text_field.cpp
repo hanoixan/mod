@@ -18,6 +18,7 @@ void TextField::set_text(std::string text) {
     text_ = std::move(text);
     cursor_ = text_.size();
     scroll_ = 0;
+    all_ = false;
 }
 
 std::size_t TextField::next_cluster(std::size_t pos) const {
@@ -34,6 +35,18 @@ std::size_t TextField::prev_cluster(std::size_t pos) const {
 
 bool TextField::handle_key(const KeyEvent& key) {
     if (key.mods & (kCtrl | kAlt)) return false;
+    if (all_) {
+        all_ = false;
+        if (key.key == Key::Backspace || key.key == Key::Delete) {
+            text_.clear();
+            cursor_ = 0;
+            return true;
+        }
+        if (key.key == Key::Char) {
+            text_.clear();
+            cursor_ = 0;
+        }
+    }
     switch (key.key) {
         case Key::Char: insert(to_utf8(key.ch)); return true;
         case Key::Backspace:
@@ -66,6 +79,11 @@ void TextField::insert(std::string_view bytes) {
     clean.reserve(bytes.size());
     for (const char c : bytes)
         if (c != '\n' && c != '\r') clean += c;
+    if (all_) {
+        all_ = false;
+        text_.clear();
+        cursor_ = 0;
+    }
     text_.insert(cursor_, clean);
     cursor_ += clean.size();
 }
@@ -86,13 +104,14 @@ void TextField::render(Screen& screen, int row, int col, int width, Attr attr, b
     if (cursor_ == text_.size()) cursor_col = text_cols;
     if (cursor_col < scroll_) scroll_ = cursor_col;
     if (cursor_col >= scroll_ + width) scroll_ = cursor_col - width + 1;
-    // Draw the part from the scroll offset.
+    // Draw the part from the scroll offset; selected, in reverse.
+    const Attr text_attr = all_ ? Attr{attr.fg, attr.bg, static_cast<std::uint8_t>(attr.flags ^ kReverse)} : attr;
     int c = 0;
     for (std::size_t i = 0; i < text_.size();) {
         const Decoded d = decode(bytes_of(std::string_view(text_).substr(i)));
         const std::size_t len = std::max<std::size_t>(1, d.len);
         const int w = std::max(0, display_width(d, static_cast<std::uint64_t>(c), 1));
-        if (c >= scroll_ && c + w <= scroll_ + width && w > 0) screen.put(row, col + c - scroll_, std::string_view(text_).substr(i, len), w, attr);
+        if (c >= scroll_ && c + w <= scroll_ + width && w > 0) screen.put(row, col + c - scroll_, std::string_view(text_).substr(i, len), w, text_attr);
         c += w;
         i += len;
     }

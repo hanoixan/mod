@@ -1419,6 +1419,9 @@ void App::run_command(CommandId id) {
             terminal_->suspend();  // returns once the job is continued
             screen_.invalidate();
             break;
+        case CommandId::SelectAll:
+            shown().editor->select_range(0, shown().doc->text().size());
+            break;
         case CommandId::Copy: {
             const ReadingLayout* r = shown().view->reading_layout();
             const auto sel = shown().editor->selection();
@@ -1773,6 +1776,8 @@ void App::dispatch_key(const KeyEvent& key) {
         return;
     }
     if (file_dialog_) {
+        // Select All goes to the dialog's field, not the document behind it.
+        if (keymap_.lookup(key) == CommandId::SelectAll && file_dialog_->select_all()) return;
         handle_file_dialog_key(key);
         return;
     }
@@ -1814,6 +1819,7 @@ void App::dispatch_key(const KeyEvent& key) {
         return;
     }
     if (prompt_.is_open()) {
+        if (keymap_.lookup(key) == CommandId::SelectAll && prompt_.select_all()) return;  // the field's text, not the document's
         prompt_.handle_event(key);  // also a prompt opened from the history pane
         return;
     }

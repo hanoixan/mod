@@ -355,6 +355,13 @@ FileDialogResult FileDialog::handle_key(const KeyEvent& key, int list_rows) {
     return {};
 }
 
+bool FileDialog::select_all() {
+    TextField* field = folder_field_ ? &*folder_field_ : filter_field_ ? &*filter_field_ : focus_ == FocusZone::filename ? &filename_ : nullptr;
+    if (field == nullptr) return false;
+    field->select_all();
+    return true;
+}
+
 void FileDialog::handle_paste(std::string_view bytes) {
     if (folder_field_) folder_field_->insert(bytes);
     else if (filter_field_) filter_field_->insert(bytes);
