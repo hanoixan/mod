@@ -10,6 +10,7 @@ namespace mod {
 
 enum class CommandId {
     // Files.
+    New,
     Open,
     Save,
     SaveAs,

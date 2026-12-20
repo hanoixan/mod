@@ -20,7 +20,8 @@ constexpr auto kOptionsMenu = static_cast<std::size_t>(MenuId::options);
 std::vector<Menu> menu_table() {
     return {
         {"File", 'f',
-         {{"Open…", 'o', C::Open, false},
+         {{"New", 'n', C::New, false},
+          {"Open…", 'o', C::Open, false},
           {"Save", 's', C::Save, false},
           {"Save As…", 'a', C::SaveAs, false},
           {"Close", 'c', C::CloseDocument, false},
