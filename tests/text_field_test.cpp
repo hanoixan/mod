@@ -99,3 +99,65 @@ TEST_CASE("render scrolls to keep the cursor visible, pads, and shows the cursor
     f.render(screen, 1, 2, 6, Attr{}, false);
     CHECK(row_text(screen, 1).substr(2, 6) == "abcdef");
 }
+
+TEST_CASE("select_all: typing or a paste replaces the text, Backspace or Delete empties it, a movement ends it") {
+    {
+        TextField f("notes.md");
+        f.select_all();
+        CHECK(f.all_selected());
+        CHECK(f.handle_key(ch(U'x')));
+        CHECK(f.text() == "x");
+        CHECK_FALSE(f.all_selected());
+        CHECK(f.handle_key(ch(U'y')));
+        CHECK(f.text() == "xy");  // only the first key replaces
+    }
+    for (const Key k : {Key::Backspace, Key::Delete}) {
+        TextField f("notes.md");
+        f.select_all();
+        CHECK(f.handle_key(key(k)));
+        CHECK(f.text().empty());
+    }
+    {
+        TextField f("notes.md");
+        f.select_all();
+        f.insert("todo.txt");
+        CHECK(f.text() == "todo.txt");
+    }
+    {
+        TextField f("notes.md");
+        f.select_all();
+        CHECK(f.handle_key(key(Key::Home)));
+        CHECK_FALSE(f.all_selected());
+        CHECK(f.handle_key(ch(U'x')));
+        CHECK(f.text() == "xnotes.md");
+    }
+    {
+        TextField f;
+        f.select_all();
+        CHECK_FALSE(f.all_selected());  // nothing to select
+    }
+}
+
+TEST_CASE("select_all draws the text in reverse until the next key") {
+    NullTerminal term;
+    Screen screen(term);
+    screen.resize({1, 20});
+    TextField f("abc");
+    f.select_all();
+    f.render(screen, 0, 0, 20, Attr{}, true);
+    CHECK((screen.cell(0, 0).attr.flags & kReverse) != 0);
+    CHECK((screen.cell(0, 2).attr.flags & kReverse) != 0);
+    CHECK((screen.cell(0, 3).attr.flags & kReverse) == 0);
+    f.handle_key(key(Key::End));
+    f.render(screen, 0, 0, 20, Attr{}, true);
+    CHECK((screen.cell(0, 0).attr.flags & kReverse) == 0);
+}
+
+TEST_CASE("select_all ends on a Ctrl or Alt key too") {
+    TextField f("notes.md");
+    f.select_all();
+    CHECK_FALSE(f.handle_key(KeyEvent{Key::CtrlLetter, U'e', kCtrl}));
+    CHECK_FALSE(f.all_selected());
+    CHECK(f.handle_key(ch(U'x')));
+    CHECK(f.text() == "notes.mdx");
+}

@@ -247,3 +247,13 @@ TEST_CASE("an unbound Shift+Enter, Shift+Backspace or Shift+Delete does what the
     // Ctrl+Shift+S (kitty's report) is Ctrl+S when unbound.
     CHECK(km.lookup(KeyEvent{Key::CtrlLetter, U's', static_cast<std::uint8_t>(kCtrl | kShift)}) == C::Save);
 }
+
+TEST_CASE("Ctrl+Shift+A is Select All; Ctrl+A stays Move Line Start") {
+    Keymap km;
+    const KeyEvent ctrl_shift_a{Key::CtrlLetter, U'a', static_cast<std::uint8_t>(kCtrl | kShift)};
+    CHECK(km.lookup(ctrl_shift_a) == C::SelectAll);
+    CHECK(km.lookup(ctrl('a')) == C::MoveLineStart);
+    CHECK(km.binding_label(C::SelectAll) == "Ctrl+Shift+A");
+    CHECK(Keymap::parse_key("Ctrl+Shift+A") == ctrl_shift_a);
+    CHECK_FALSE(command_edits(C::SelectAll));  // it works in view mode too
+}

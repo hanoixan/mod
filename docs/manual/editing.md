@@ -8,7 +8,7 @@ With [Word Wrap](menus.md#view) on, a long line takes several rows on screen. Ho
 
 Ctrl+Up and Ctrl+Down scroll the view a row at a time without moving the cursor, as in VS Code: the text and the cursor move together, and the cursor may scroll out of view. Scrolling stops when the first line is at the top or the last line at the bottom. The next key that moves the cursor or edits brings the view back to it, with up to five rows of text showing beyond it on the side it was scrolled off.
 
-Hold Shift with any of these to select. Typing replaces the selection.
+Hold Shift with any of these to select. Typing replaces the selection. Ctrl+Shift+A (Edit > Select All) selects the whole file. In the find bar, Go to Line, the other prompts and the file dialog's fields it selects the field's text instead: typing or pasting replaces it, Backspace or Delete empties it, and any other key (or a click) ends the selection. Ctrl+Shift+A needs a terminal that reports Ctrl+Shift letters (the kitty keyboard protocol); in others it arrives as Ctrl+A, the line's start, and Edit > Select All still works.
 
 The cursor never stops inside a character made of several code points, such as an emoji with a skin tone or a letter with an accent, and never between the two halves of a Windows line ending.
 

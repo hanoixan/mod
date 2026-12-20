@@ -20,6 +20,12 @@ public:
     // Pasted text, with line breaks removed.
     void insert(std::string_view bytes);
 
+    // Select All: the whole text is selected, and shown so, until the next key. Typing or a paste
+    // replaces it, Backspace or Delete empties the field, and a movement ends the selection.
+    void select_all() noexcept { all_ = !text_.empty(); }
+    bool all_selected() const noexcept { return all_; }
+    void deselect() noexcept { all_ = false; }
+
     const std::string& text() const noexcept { return text_; }
     void set_text(std::string text);
     bool at_start() const noexcept { return cursor_ == 0; }
@@ -36,6 +42,7 @@ private:
     std::string text_;
     std::size_t cursor_ = 0;  // byte offset, on a cluster boundary
     int scroll_ = 0;          // display columns hidden on the left
+    bool all_ = false;        // the whole text is selected (select_all)
 };
 
 }  // namespace mod

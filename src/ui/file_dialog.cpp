@@ -229,6 +229,9 @@ FileDialogResult FileDialog::activate(FocusZone zone) {
 
 FileDialogResult FileDialog::handle_key(const KeyEvent& key, int list_rows) {
     list_rows = std::max(1, list_rows);
+    // A Select All selection lasts only until a key other than typing, Backspace or Delete,
+    // wherever the focus goes; the field with the keys deals with those three itself.
+    if (!acts_on_field_selection(key) || focus_ != FocusZone::filename) filename_.deselect();
     const bool shift = (key.mods & kShift) != 0;
 
     // The two small edit modes of the toolbar.
@@ -355,6 +358,13 @@ FileDialogResult FileDialog::handle_key(const KeyEvent& key, int list_rows) {
     return {};
 }
 
+bool FileDialog::select_all() {
+    TextField* field = folder_field_ ? &*folder_field_ : filter_field_ ? &*filter_field_ : focus_ == FocusZone::filename ? &filename_ : nullptr;
+    if (field == nullptr) return false;
+    field->select_all();
+    return true;
+}
+
 void FileDialog::handle_paste(std::string_view bytes) {
     if (folder_field_) folder_field_->insert(bytes);
     else if (filter_field_) filter_field_->insert(bytes);
@@ -365,6 +375,7 @@ void FileDialog::handle_paste(std::string_view bytes) {
 }
 
 FileDialogResult FileDialog::click(int row, int col, bool double_click, int list_rows) {
+    filename_.deselect();
     const int n = static_cast<int>(entries_.size());
     if (row >= drawn_list_row_ && row < drawn_list_row_ + drawn_list_rows_) {
         const int idx = scroll_ + (row - drawn_list_row_);

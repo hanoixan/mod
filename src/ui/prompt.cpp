@@ -99,11 +99,32 @@ void Prompt::close() {
 }
 
 void Prompt::insert(Field& f, std::string_view bytes) {
+    if (f.all) {
+        f.all = false;
+        f.text.clear();
+        f.cursor = 0;
+    }
     f.text.insert(f.cursor, bytes);
     f.cursor += bytes.size();
 }
 
+bool Prompt::select_all() {
+    if (!open_ || kind_ == PromptKind::info) return false;
+    Field& f = fields_[active_];
+    f.all = !f.text.empty();
+    return true;
+}
+
 bool Prompt::edit_field(Field& f, const KeyEvent& key) {
+    if (f.all) {
+        f.all = false;
+        const bool plain_char = key.key == Key::Char && !(key.mods & (kAlt | kCtrl));
+        if (key.key == Key::Backspace || key.key == Key::Delete || plain_char) {
+            f.text.clear();
+            f.cursor = 0;
+            if (!plain_char) return true;
+        }
+    }
     switch (key.key) {
         case Key::Left: f.cursor -= prev_cp(f.text, f.cursor); return true;
         case Key::Right: f.cursor += next_cp(f.text, f.cursor); return true;
@@ -176,6 +197,10 @@ Prompt::Outcome Prompt::handle_event(const InputEvent& event) {
 }
 
 Prompt::Outcome Prompt::handle_key(const KeyEvent& key) {
+    // A Select All selection lasts until a key other than typing, Backspace or Delete, whatever
+    // that key does (Tab, Enter, F3, Alt+R…); edit_field deals with those three.
+    if (!acts_on_field_selection(key))
+        for (Field& f : fields_) f.all = false;
     switch (kind_) {
         case PromptKind::find:
         case PromptKind::replace: return handle_find_key(key);
@@ -336,7 +361,8 @@ void Prompt::render(Screen& screen, Rect area) const {
             skipped += text_columns(std::string_view(f.text).substr(from, n));
             from += n;
         }
-        col = screen.print(row, col, right, std::string_view(f.text).substr(from), bar);
+        const Attr text_attr = f.all ? Attr{bar.fg, bar.bg, static_cast<std::uint8_t>(bar.flags ^ kReverse)} : bar;
+        col = screen.print(row, col, right, std::string_view(f.text).substr(from), text_attr);
         if (active) screen.set_cursor(row, field_start + cursor_col - skipped, true);
         return col;
     };

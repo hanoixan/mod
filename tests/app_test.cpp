@@ -803,6 +803,34 @@ TEST_CASE("a click on a find bar toggle flips it") {
     check_steps(run);
 }
 
+TEST_CASE("Ctrl+Shift+A and Edit > Select All select the whole document, or the find bar's text while it is open") {
+    constexpr const char* kCtrlShiftA = "\x1b[97;6u";  // kitty's report: Ctrl+A stays the line's start
+    const auto run = run_app("select-all", "alpha\nbravo\n",
+                             {{"start", "", status_has("1:1")},
+                              {"Ctrl+Shift+A, then typing replaces everything", std::string(kCtrlShiftA) + "x",
+                               [](const VtScreen& s) { return !s.contains("alpha") && !s.contains("bravo") && s.status().find("1:2") != std::string::npos; }},
+                              {"Ctrl+A is still the line's start", "y\x01", status_has("1:1")},
+                              {"Edit > Select All", "\x1bxea", nullptr},
+                              pause("the item runs when its flash ends", 300),
+                              {"Delete empties it", "\x1b[3~", [](const VtScreen& s) { return row_starts(s, 0, "  1   ") && !s.contains("y"); }},
+                              {"type into the find bar", "abc\x06" "abc", [](const VtScreen& s) { return s.row(s.rows() - 1).find("Find: abc") != std::string::npos; }},
+                              {"Ctrl+Shift+A selects the field, typing replaces it", std::string(kCtrlShiftA) + "q",
+                               [](const VtScreen& s) {
+                                   const std::string bar = s.row(s.rows() - 1);
+                                   return bar.find("Find: q ") != std::string::npos && bar.find("abc") == std::string::npos;
+                               }},
+                              {"the document keeps its text", "", [](const VtScreen& s) { return s.contains("abc"); }},
+                              {"Tab to Replace ends the selection", std::string(kCtrlShiftA) + "\t", nullptr},
+                              {"Tab back: typing appends", "\x1b[Z" "r", [](const VtScreen& s) {
+                                   const std::string bar = s.row(s.rows() - 2) + s.row(s.rows() - 1);
+                                   return bar.find("Find: qr") != std::string::npos;
+                               }},
+                              {"close the find bar", "\x1b", [](const VtScreen& s) { return !s.contains("Find:"); }},
+                              {"quit asks", "\x11", [](const VtScreen& s) { return s.contains("Discard"); }},
+                              {"Discard", "d", nullptr}});
+    check_steps(run);
+}
+
 TEST_CASE("File > New (Ctrl+N) opens an empty untitled document; an empty untitled one already shown stays") {
     auto title = [](std::string want) {
         return [want](const VtScreen& s) { return !s.titles().empty() && s.titles().back() == want; };

@@ -27,6 +27,7 @@ Default bindings requested at the start:
 | Shift+arrows | Select… motions |
 | Ctrl+F | Find (Tab inside the bar switches to replace) |
 | Ctrl+A / Ctrl+E | MoveLineStart / MoveLineEnd |
+| Ctrl+Shift+A | SelectAll (issue 29; a terminal without the kitty keyboard protocol sends Ctrl+A for it) |
 | Home / End | MoveVisualLineStart / MoveVisualLineEnd (Shift: SelectVisualLineStart / SelectVisualLineEnd); twice quickly, the line's start / end |
 | Ctrl+Left / Ctrl+Right | MoveWordLeft / MoveWordRight (with Shift: select) |
 | Alt+X | ShowMenu: shows the hidden menu bar, as Esc does; the next letter picks a menu (the request replaced the earlier Alt+F / Alt+E / Alt+V / Alt+O / Alt+H keys, and later Alt+M) |
@@ -49,7 +50,7 @@ Commands with no default key: SaveAs, CloseDocument, ClearHistory, TrimHistory, 
 
 Conventional bindings with no conflict: arrows, Home/End (with Shift: select), PageUp/PageDown (with Shift: select), Shift+Ctrl+Home/End, Enter, Tab (InsertTab: inserts a tab character), Backspace and Delete, and Ctrl+Backspace / Ctrl+Delete for DeleteWordBack / DeleteWordForward (the word deletes [input](../ui/input.hpp.skel.md) describes). Tab inserts an indent (`InsertTab`) and Shift+Tab removes one (`Outdent`).
 
-Note: Ctrl+A here is *line start* (Emacs-style), as requested, not "select all".
+Note: Ctrl+A here is *line start* (Emacs-style), as requested, not "select all"; Select All is Ctrl+Shift+A, by decision on issue 29.
 
 - **Owns:** the default table and the live bindings.
 - **Access:** public. One instance, owned by App.

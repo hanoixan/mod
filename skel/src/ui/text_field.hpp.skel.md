@@ -33,6 +33,13 @@ A one-line text input: the File name of the file dialog (which draws its complet
 - **State changes:** inserts at the cursor, deletes the grapheme cluster before or after it, or moves the cursor by a cluster or to the text's start or end.
 - **Access:** the dialogs.
 
+### function: select_all
+
+- **Inputs:** none.
+- **Returns:** nothing; `all_selected()` reports the state.
+- **State changes:** marks the whole text selected (nothing, when it is empty), drawn in reverse. The next key ends it: a printable `Char` replaces the text, Backspace or Delete empties it, anything else, Ctrl and Alt keys included, leaves the text and goes on as usual; FileDialog also ends it (`deselect`) on any other key or click, wherever the focus goes; [insert](#function-insert) replaces the text too. `set_text` clears it.
+- **Access:** FileDialog, for App's Select All.
+
 ### function: insert
 
 - **Inputs:** `bytes`: pasted text.

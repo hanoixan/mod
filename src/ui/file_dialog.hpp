@@ -33,6 +33,9 @@ public:
 
     FileDialogResult handle_key(const KeyEvent& key, int list_rows);
     void handle_paste(std::string_view bytes);
+    // Select All in the field that has the keys (the File field, or the folder or filter field
+    // while it is open); false when no field has them, as when the list has the focus.
+    bool select_all();
     void render(Screen& screen, Rect area);
     // A mouse press at screen (`row`, `col`), as the last render drew the dialog: an entry is
     // selected, and opened (as Enter) on a double click; a button or header acts as Enter on it;
