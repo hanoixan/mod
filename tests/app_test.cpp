@@ -101,6 +101,16 @@ Run run_app(const std::string& name, const std::string& text, std::vector<Script
     return run_app(name, {File{"file.txt", text}}, std::move(steps));
 }
 
+// A step that waits `ms` from when it starts, sending nothing.
+ScriptStep pause(std::string name, int ms) {
+    auto started = std::make_shared<std::optional<std::chrono::steady_clock::time_point>>();
+    return {std::move(name), "", [started, ms](const VtScreen&) {
+                const auto now = std::chrono::steady_clock::now();
+                if (!*started) *started = now;
+                return now - **started >= std::chrono::milliseconds(ms);
+            }};
+}
+
 void check_steps(const Run& run) {
     CAPTURE(run.last_screen);
     for (const ScriptStep& s : run.steps) {
@@ -255,6 +265,9 @@ TEST_CASE("two splits: a prompt takes the bottom line from the lower split, the 
                                           s.dim(6, 4) && !s.dim(0, 4);
                                }},
                               {"Esc: the lower split takes its row back", "\x1b", [](const VtScreen& s) { return row_starts(s, 11, " file.txt") && !s.dim(6, 4); }},
+                              // The Esc above, Alt+X and the Esc below are three menu keys: kept more than 250 ms
+                              // apart from the first, however late the Esc was read, so they never quit.
+                              pause("past the quit gap", 300),
                               {"the menu bar is the top line, pushing the upper split down, and dims the other split", "\x1bx", [](const VtScreen& s) {
                                    return s.row(0).find("File") != std::string::npos && s.row(0).find("Edit") != std::string::npos &&
                                           row_starts(s, 1, "  1 one") && row_starts(s, 5, ">file.txt") && row_starts(s, 11, " file.txt") && s.dim(6, 4);
@@ -286,20 +299,6 @@ TEST_CASE("a full-screen UI has its own bottom line and no document status line"
                               {"quit", "\x11", nullptr}});
     check_steps(run);
 }
-
-namespace {
-
-// A step that waits `ms` from when it starts, sending nothing.
-ScriptStep pause(std::string name, int ms) {
-    auto started = std::make_shared<std::optional<std::chrono::steady_clock::time_point>>();
-    return {std::move(name), "", [started, ms](const VtScreen&) {
-                const auto now = std::chrono::steady_clock::now();
-                if (!*started) *started = now;
-                return now - **started >= std::chrono::milliseconds(ms);
-            }};
-}
-
-}  // namespace
 
 namespace {
 
@@ -575,7 +574,7 @@ TEST_CASE("the menu takes clicks while it is shown") {
     const auto run = run_app("mouse-menu", "text\n",
                              {{"Esc shows the bar", "\x1b", [](const VtScreen& s) { return s.row(0).find("File") != std::string::npos; }},
                               {"click File", click(0, 2), [](const VtScreen& s) { return s.contains("Save As"); }},
-                              {"click Save As…", click(3, 4), [](const VtScreen& s) { return s.contains(" Save As "); }},
+                              {"click Save As…", click(4, 4), [](const VtScreen& s) { return s.contains(" Save As "); }},
                               {"Esc closes the dialog", "\x1b", [](const VtScreen& s) { return !s.contains(" Save As "); }},
                               {"quit", "\x11", nullptr}});
     check_steps(run);
@@ -801,5 +800,38 @@ TEST_CASE("a click on a find bar toggle flips it") {
                               {"click Word", click(11, word_col), bar_has("[x] Word Alt+W")},
                               {"whole words only now", "", bar_has("1 of 1")},
                               {"quit", "\x1b\x11", nullptr}});
+    check_steps(run);
+}
+
+TEST_CASE("File > New (Ctrl+N) opens an empty untitled document; an empty untitled one already shown stays") {
+    auto title = [](std::string want) {
+        return [want](const VtScreen& s) { return !s.titles().empty() && s.titles().back() == want; };
+    };
+    auto untitled_rows = [](const VtScreen& s) {
+        int n = 0;
+        for (int r = 0; r < s.rows(); ++r) n += s.row(r).find("[untitled]") != std::string::npos;
+        return n;
+    };
+    const auto run = run_app("file-new", {File{"a.txt", "alpha\n"}},
+                             {{"at start", "", title("mod:a.txt")},
+                              {"Ctrl+N", "\x0e", title("mod:[untitled]")},
+                              {"Documents lists a.txt and one untitled", "\x1bxd",
+                               [&](const VtScreen& s) { return s.contains("a.txt") && untitled_rows(s) == 2; }},
+                              {"close the menu", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
+                              {"Ctrl+N again keeps the empty one", "\x0e\x1bxd",
+                               [&](const VtScreen& s) { return untitled_rows(s) == 2; }},
+                              {"close the menu again", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
+                              {"View > Split shows the untitled buffer twice", "\x1bxvp", [&](const VtScreen& s) { return untitled_rows(s) == 2; }},
+                              {"Ctrl+N keeps it in both views: typing marks both", "\x0ex", [](const VtScreen& s) {
+                                   int marked = 0;
+                                   for (int r = 0; r < s.rows(); ++r) marked += s.row(r).find("[untitled] *") != std::string::npos;
+                                   return marked == 2;
+                               }},
+                              {"View > Unsplit", "\x1bxvu", [&](const VtScreen& s) { return untitled_rows(s) == 1; }},
+                              {"File > New from the menu after typing opens a second", "\x1bxfn", title("mod:[untitled]")},
+                              {"Documents lists two untitled", "\x1bxd", [&](const VtScreen& s) { return untitled_rows(s) == 3; }},
+                              {"close the Documents menu", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
+                              {"quit asks about the typed one", "\x11", [](const VtScreen& s) { return s.contains("Discard"); }},
+                              {"Discard", "d", nullptr}});
     check_steps(run);
 }
