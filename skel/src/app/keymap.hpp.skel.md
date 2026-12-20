@@ -41,6 +41,7 @@ Bindings decided after the request:
 | Ctrl+G | GotoLine |
 | Ctrl+T | Suspend: stops mod as a shell job, like Ctrl+Z in a shell; `fg` brings it back. Ctrl+Z stays Undo. |
 | Ctrl+K | CutToLineEnd |
+| Ctrl+N | New (issue 27): an empty untitled document |
 | F1 | ShowHelp: the help screen |
 | F10 | ShowMenu, as Esc and Alt+X |
 
