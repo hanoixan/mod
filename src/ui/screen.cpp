@@ -172,9 +172,10 @@ Status Screen::flush() {
             }
             // A terminal's width table can disagree with ours: xterm.js by default (Unicode 6) draws
             // an emoji one column wide. So both columns are blanked first, leaving none of what was
-            // there before, and the cursor is placed again after the character rather than trusted
-            // to have moved on by two, so that the rest of the row lands where it was meant to.
-            if (b.width == 2) {
+            // there before (a full redraw has just cleared the screen, so it skips that), and the
+            // cursor is placed again after the character rather than trusted to have moved on by
+            // two, so that the rest of the row lands where it was meant to.
+            if (b.width == 2 && !full) {
                 output_->append_cell(out_, "  ", line_drawing);
                 output_->append_move(out_, r, c);
             }
