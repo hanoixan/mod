@@ -94,22 +94,21 @@ jobs:
 
   macos:
     needs: prepare
+    # x86_64 is cross-built on Apple silicon and tested under Rosetta, as in ci.yml.
     strategy:
       matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
-    runs-on: ${{ matrix.runner }}
+        arch: [arm64, x86_64]
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
       - name: Install tools
-        run: brew install llvm ninja
+        run: |
+          brew install llvm ninja
+          if [ "${{ matrix.arch }}" = x86_64 ]; then sudo softwareupdate --install-rosetta --agree-to-license; fi
       - name: Build, test and install
         run: |
           llvm=$(brew --prefix llvm)
-          cmake --preset macos-release -DCMAKE_CXX_COMPILER="$llvm/bin/clang++"
+          cmake --preset macos-release -DCMAKE_CXX_COMPILER="$llvm/bin/clang++" -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }}
           cmake --build --preset macos-release
           ctest --preset macos-release
           python3 tools/ci/smoke.py build/macos-release/mod
