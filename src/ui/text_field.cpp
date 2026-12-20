@@ -34,6 +34,7 @@ std::size_t TextField::prev_cluster(std::size_t pos) const {
 }
 
 bool TextField::handle_key(const KeyEvent& key) {
+    if (all_ && !acts_on_field_selection(key)) all_ = false;
     if (key.mods & (kCtrl | kAlt)) return false;
     if (all_) {
         all_ = false;

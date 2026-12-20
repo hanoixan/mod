@@ -24,6 +24,7 @@ public:
     // replaces it, Backspace or Delete empties the field, and a movement ends the selection.
     void select_all() noexcept { all_ = !text_.empty(); }
     bool all_selected() const noexcept { return all_; }
+    void deselect() noexcept { all_ = false; }
 
     const std::string& text() const noexcept { return text_; }
     void set_text(std::string text);

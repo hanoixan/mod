@@ -197,6 +197,10 @@ Prompt::Outcome Prompt::handle_event(const InputEvent& event) {
 }
 
 Prompt::Outcome Prompt::handle_key(const KeyEvent& key) {
+    // A Select All selection lasts until a key other than typing, Backspace or Delete, whatever
+    // that key does (Tab, Enter, F3, Alt+R…); edit_field deals with those three.
+    if (!acts_on_field_selection(key))
+        for (Field& f : fields_) f.all = false;
     switch (kind_) {
         case PromptKind::find:
         case PromptKind::replace: return handle_find_key(key);

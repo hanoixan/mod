@@ -79,7 +79,7 @@ The bottom-of-screen input bar and its modal overlays. It is a single reusable l
 
 - **Inputs:** none.
 - **Returns:** `bool`: false when closed or an info prompt.
-- **State changes:** marks the active field's whole text selected (nothing, when empty), drawn in reverse. The next key ends it: a printable character replaces the text, Backspace or Delete empties it, any other key acts as usual; a paste replaces the text.
+- **State changes:** marks the active field's whole text selected (nothing, when empty), drawn in reverse. The next key ends it: a printable character replaces the text, Backspace or Delete empties it, and any other key (Tab, Enter, F3, an Alt toggle…) acts as usual and ends the selection on every field; a paste replaces the text.
 - **Access:** App, for Select All while a prompt is open.
 
 ### function: handle_event

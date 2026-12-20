@@ -813,7 +813,7 @@ TEST_CASE("Ctrl+Shift+A and Edit > Select All select the whole document, or the 
                               {"Ctrl+A is still the line's start", "y\x01", status_has("1:1")},
                               {"Edit > Select All", "\x1bxea", nullptr},
                               pause("the item runs when its flash ends", 300),
-                              {"Delete empties it", "\x1b[3~", [](const VtScreen& s) { return !s.contains("xy"); }},
+                              {"Delete empties it", "\x1b[3~", [](const VtScreen& s) { return row_starts(s, 0, "  1   ") && !s.contains("y"); }},
                               {"type into the find bar", "abc\x06" "abc", [](const VtScreen& s) { return s.row(s.rows() - 1).find("Find: abc") != std::string::npos; }},
                               {"Ctrl+Shift+A selects the field, typing replaces it", std::string(kCtrlShiftA) + "q",
                                [](const VtScreen& s) {
@@ -821,6 +821,11 @@ TEST_CASE("Ctrl+Shift+A and Edit > Select All select the whole document, or the 
                                    return bar.find("Find: q ") != std::string::npos && bar.find("abc") == std::string::npos;
                                }},
                               {"the document keeps its text", "", [](const VtScreen& s) { return s.contains("abc"); }},
+                              {"Tab to Replace ends the selection", std::string(kCtrlShiftA) + "\t", nullptr},
+                              {"Tab back: typing appends", "\x1b[Z" "r", [](const VtScreen& s) {
+                                   const std::string bar = s.row(s.rows() - 2) + s.row(s.rows() - 1);
+                                   return bar.find("Find: qr") != std::string::npos;
+                               }},
                               {"close the find bar", "\x1b", [](const VtScreen& s) { return !s.contains("Find:"); }},
                               {"quit asks", "\x11", [](const VtScreen& s) { return s.contains("Discard"); }},
                               {"Discard", "d", nullptr}});

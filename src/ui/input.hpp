@@ -58,6 +58,13 @@ struct KeyEvent {
     friend bool operator==(const KeyEvent&, const KeyEvent&) = default;
 };
 
+// A key that acts on a text field's Select All selection: a character typed (replacing the
+// text), Backspace or Delete (emptying it). Any other key ends the selection.
+constexpr bool acts_on_field_selection(const KeyEvent& k) noexcept {
+    if (k.mods & (kCtrl | kAlt)) return false;
+    return k.key == Key::Char || k.key == Key::Backspace || k.key == Key::Delete;
+}
+
 struct PasteEvent {
     std::string bytes;
     bool more = false;  // more of the same paste follows in later events

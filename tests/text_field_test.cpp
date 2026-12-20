@@ -152,3 +152,12 @@ TEST_CASE("select_all draws the text in reverse until the next key") {
     f.render(screen, 0, 0, 20, Attr{}, true);
     CHECK((screen.cell(0, 0).attr.flags & kReverse) == 0);
 }
+
+TEST_CASE("select_all ends on a Ctrl or Alt key too") {
+    TextField f("notes.md");
+    f.select_all();
+    CHECK_FALSE(f.handle_key(KeyEvent{Key::CtrlLetter, U'e', kCtrl}));
+    CHECK_FALSE(f.all_selected());
+    CHECK(f.handle_key(ch(U'x')));
+    CHECK(f.text() == "notes.mdx");
+}
