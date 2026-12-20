@@ -101,6 +101,16 @@ Run run_app(const std::string& name, const std::string& text, std::vector<Script
     return run_app(name, {File{"file.txt", text}}, std::move(steps));
 }
 
+// A step that waits `ms` from when it starts, sending nothing.
+ScriptStep pause(std::string name, int ms) {
+    auto started = std::make_shared<std::optional<std::chrono::steady_clock::time_point>>();
+    return {std::move(name), "", [started, ms](const VtScreen&) {
+                const auto now = std::chrono::steady_clock::now();
+                if (!*started) *started = now;
+                return now - **started >= std::chrono::milliseconds(ms);
+            }};
+}
+
 void check_steps(const Run& run) {
     CAPTURE(run.last_screen);
     for (const ScriptStep& s : run.steps) {
@@ -255,6 +265,9 @@ TEST_CASE("two splits: a prompt takes the bottom line from the lower split, the 
                                           s.dim(6, 4) && !s.dim(0, 4);
                                }},
                               {"Esc: the lower split takes its row back", "\x1b", [](const VtScreen& s) { return row_starts(s, 11, " file.txt") && !s.dim(6, 4); }},
+                              // The Esc above, Alt+X and the Esc below are three menu keys: kept more than 250 ms
+                              // apart from the first, however late the Esc was read, so they never quit.
+                              pause("past the quit gap", 300),
                               {"the menu bar is the top line, pushing the upper split down, and dims the other split", "\x1bx", [](const VtScreen& s) {
                                    return s.row(0).find("File") != std::string::npos && s.row(0).find("Edit") != std::string::npos &&
                                           row_starts(s, 1, "  1 one") && row_starts(s, 5, ">file.txt") && row_starts(s, 11, " file.txt") && s.dim(6, 4);
@@ -286,20 +299,6 @@ TEST_CASE("a full-screen UI has its own bottom line and no document status line"
                               {"quit", "\x11", nullptr}});
     check_steps(run);
 }
-
-namespace {
-
-// A step that waits `ms` from when it starts, sending nothing.
-ScriptStep pause(std::string name, int ms) {
-    auto started = std::make_shared<std::optional<std::chrono::steady_clock::time_point>>();
-    return {std::move(name), "", [started, ms](const VtScreen&) {
-                const auto now = std::chrono::steady_clock::now();
-                if (!*started) *started = now;
-                return now - **started >= std::chrono::milliseconds(ms);
-            }};
-}
-
-}  // namespace
 
 namespace {
 
