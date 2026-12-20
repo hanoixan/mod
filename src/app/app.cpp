@@ -1345,6 +1345,9 @@ void App::run_command(CommandId id) {
     last_visual_.reset();
     switch (id) {
         case CommandId::New:
+            // An empty untitled buffer already shown is kept as it is, with its views, view mode
+            // and history, rather than replaced by another empty one.
+            if (replaceable_untitled()) break;
             if (auto s = open_new_document(std::nullopt); !s) set_status(std::format("cannot make a new document: {}", s.error().message));
             break;
         case CommandId::Open:

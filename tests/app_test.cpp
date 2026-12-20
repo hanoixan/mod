@@ -822,7 +822,14 @@ TEST_CASE("File > New (Ctrl+N) opens an empty untitled document; an empty untitl
                               {"Ctrl+N again keeps the empty one", "\x0e\x1bxd",
                                [&](const VtScreen& s) { return untitled_rows(s) == 2; }},
                               {"close the menu again", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
-                              {"File > New from the menu after typing opens a second", "x\x1bxfn", title("mod:[untitled]")},
+                              {"View > Split shows the untitled buffer twice", "\x1bxvp", [&](const VtScreen& s) { return untitled_rows(s) == 2; }},
+                              {"Ctrl+N keeps it in both views: typing marks both", "\x0ex", [](const VtScreen& s) {
+                                   int marked = 0;
+                                   for (int r = 0; r < s.rows(); ++r) marked += s.row(r).find("[untitled] *") != std::string::npos;
+                                   return marked == 2;
+                               }},
+                              {"View > Unsplit", "\x1bxvu", [&](const VtScreen& s) { return untitled_rows(s) == 1; }},
+                              {"File > New from the menu after typing opens a second", "\x1bxfn", title("mod:[untitled]")},
                               {"Documents lists two untitled", "\x1bxd", [&](const VtScreen& s) { return untitled_rows(s) == 3; }},
                               {"close the Documents menu", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
                               {"quit asks about the typed one", "\x11", [](const VtScreen& s) { return s.contains("Discard"); }},
