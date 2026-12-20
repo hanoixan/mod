@@ -31,6 +31,10 @@ public:
     VtScreen(int rows, int cols)
         : rows_(rows), cols_(cols), cells_(static_cast<std::size_t>(rows * cols), " "), dim_(static_cast<std::size_t>(rows * cols), false) {}
 
+    // A terminal whose width table is older than mod's (xterm.js's default, Unicode 6): every
+    // character mod draws two columns wide takes one here, and the cursor moves on by one.
+    void set_wide_as_narrow(bool on) { wide_as_narrow_ = on; }
+
     void feed(std::string_view bytes) {
         pending_ += bytes;
         std::size_t i = 0;
@@ -49,7 +53,8 @@ public:
             const Decoded d = decode(std::as_bytes(std::span(pending_.data() + i, pending_.size() - i)));
             if (d.len == 0 || (!d.valid && pending_.size() - i < 4 && c >= 0xC0)) break;
             const std::size_t len = std::max<std::size_t>(1, d.len);
-            put(pending_.substr(i, len), d.valid ? std::max(0, display_width(d, 0, 1)) : 1);
+            const int width = d.valid ? std::max(0, display_width(d, 0, 1)) : 1;
+            put(pending_.substr(i, len), wide_as_narrow_ && width == 2 ? 1 : width);
             i += len;
         }
         pending_.erase(0, i);
@@ -150,6 +155,7 @@ private:
     std::vector<std::string> cells_;
     std::vector<bool> dim_;
     bool attr_dim_ = false;
+    bool wide_as_narrow_ = false;
     int row_ = 0;
     int col_ = 0;
     std::string pending_;

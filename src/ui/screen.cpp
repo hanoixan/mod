@@ -170,9 +170,18 @@ Status Screen::flush() {
                 output_->append_attr(out_, b.attr);
                 current = b.attr;
             }
+            // A terminal's width table can disagree with ours: xterm.js by default (Unicode 6) draws
+            // an emoji one column wide. So both columns are blanked first, leaving none of what was
+            // there before (a full redraw has just cleared the screen, so it skips that), and the
+            // cursor is placed again after the character rather than trusted to have moved on by
+            // two, so that the rest of the row lands where it was meant to.
+            if (b.width == 2 && !full) {
+                output_->append_cell(out_, "  ", line_drawing);
+                output_->append_move(out_, r, c);
+            }
             output_->append_cell(out_, std::string_view(b.utf8.data(), b.len), line_drawing);
             at_row = r;
-            at_col = c + b.width;
+            at_col = b.width == 2 ? -1 : c + b.width;
         }
     }
     out_ += output_->end_frame();
