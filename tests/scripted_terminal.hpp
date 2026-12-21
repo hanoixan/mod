@@ -34,6 +34,10 @@ public:
     // A terminal whose width table is older than mod's (xterm.js's default, Unicode 6): every
     // character mod draws two columns wide takes one here, and the cursor moves on by one.
     void set_wide_as_narrow(bool on) { wide_as_narrow_ = on; }
+    // A terminal that gives a character followed by VS16 (U+FE0F, emoji presentation) two
+    // columns, as most do, where mod counts it as the character alone, one column: the cursor
+    // moves on by one more.
+    void set_vs16_wide(bool on) { vs16_wide_ = on; }
 
     void feed(std::string_view bytes) {
         pending_ += bytes;
@@ -141,8 +145,14 @@ private:
     void put(const std::string& glyph, int width) {
         if (width == 0) {
             if (col_ > 0) cells_[static_cast<std::size_t>(row_ * cols_ + col_ - 1)] += glyph;
+            if (vs16_wide_ && glyph == "\xEF\xB8\x8F" && last_width_ == 1 && col_ > 0 && col_ < cols_) {
+                cells_[static_cast<std::size_t>(row_ * cols_ + col_)] = "";
+                ++col_;
+                last_width_ = 2;
+            }
             return;
         }
+        last_width_ = width;
         if (col_ >= cols_) return;
         cells_[static_cast<std::size_t>(row_ * cols_ + col_)] = glyph;
         dim_[static_cast<std::size_t>(row_ * cols_ + col_)] = attr_dim_;
@@ -156,6 +166,8 @@ private:
     std::vector<bool> dim_;
     bool attr_dim_ = false;
     bool wide_as_narrow_ = false;
+    bool vs16_wide_ = false;
+    int last_width_ = 0;
     int row_ = 0;
     int col_ = 0;
     std::string pending_;

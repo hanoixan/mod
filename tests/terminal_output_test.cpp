@@ -351,6 +351,35 @@ TEST_CASE("vt100: a Screen sends box lines in the line-drawing set and draws '‚Ä
 
 // Issue 28: a terminal that draws üìÅ one column wide, where mod counts two, must still end up
 // with what mod meant: the row while it is shown, and the text that replaces it afterwards.
+TEST_CASE("a terminal that draws a character with VS16 wider than mod counts it still shows the rest of the row where it was drawn") {
+    for (const bool full : {true, false}) {
+        CAPTURE(full);
+        RecordingTerminal term;
+        Screen screen(term);
+        screen.resize({2, 20});
+        mod::testing::VtScreen vt(2, 20);
+        vt.set_vs16_wide(true);
+        auto frame = [&] {
+            term.written.clear();
+            REQUIRE(screen.flush());
+            vt.feed(term.written);
+        };
+        if (!full) {
+            screen.print(0, 0, 20, "start", Attr{});
+            frame();
+        }
+        // U+2764 is one column to mod, and VS16 joins it; the terminal draws the pair two wide.
+        screen.print(0, 0, 20, std::string(20, ' '), Attr{});
+        screen.print(0, 0, 20, "a\u2764\uFE0Fbc e\u0301f", Attr{});
+        frame();
+        CHECK(vt.cell(0, 0) == "a");
+        CHECK(vt.cell(0, 2) == "b");  // where mod drew it, over the glyph's second column
+        CHECK(vt.cell(0, 3) == "c");
+        CHECK(vt.cell(0, 5) == "e\u0301");  // a combining mark: one column either way
+        CHECK(vt.cell(0, 6) == "f");
+    }
+}
+
 TEST_CASE("a terminal that counts a wide character as one column still shows each frame as drawn") {
     for (const bool narrow : {false, true}) {
         CAPTURE(narrow);

@@ -147,6 +147,17 @@ void Screen::set_cursor(int row, int col, bool visible) {
 
 void Screen::invalidate() { front_valid_ = false; }
 
+namespace {
+
+// How many code points a cell holds: its UTF-8 lead bytes.
+int code_points(const Cell& cell) {
+    int n = 0;
+    for (std::size_t i = 0; i < cell.len; ++i) n += (static_cast<unsigned char>(cell.utf8[i]) & 0xC0) != 0x80;
+    return n;
+}
+
+}  // namespace
+
 Status Screen::flush() {
     out_.clear();
     out_ += output_->begin_frame();
@@ -181,7 +192,9 @@ Status Screen::flush() {
             }
             output_->append_cell(out_, std::string_view(b.utf8.data(), b.len), line_drawing);
             at_row = r;
-            at_col = b.width == 2 ? -1 : c + b.width;
+            // A cell of several code points (a character with VS16, a combining mark, a ZWJ) can
+            // be drawn wider than we count it too, so the next cell is placed again after it.
+            at_col = b.width == 2 || code_points(b) > 1 ? -1 : c + b.width;
         }
     }
     out_ += output_->end_frame();

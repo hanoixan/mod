@@ -19,7 +19,7 @@ A terminal for tests that run the real App: App's event loop drives it, keys com
 The screen a terminal would show for what mod writes: cursor moves (`CSI row;col H`), clear (`CSI 2 J`), dim from SGR (`2` on, `0`/`22` off; `dim(r, c)`) and UTF-8 text, a wide character taking two cells and a zero-width one joining the cell before; attributes and modes are skipped, and OSC strings too, except that each title set (OSC 0) is recorded, in order, for `titles()`. Sequences cut across writes are completed by the next.
 
 - **Inputs:** `rows`, `cols`.
-- **State changes:** `feed(bytes)` updates the cells.
+- **State changes:** `feed(bytes)` updates the cells. Two switches play a terminal whose widths differ from mod's: `set_wide_as_narrow` draws every two-column character one column wide (xterm.js's Unicode 6 table), and `set_vs16_wide` draws a one-column character followed by VS16 (U+FE0F) two columns wide, as most terminals do.
 - **Owns:** one UTF-8 string per cell.
 - **Access:** the scripts' conditions: `cell`, `dim`, `row`, `status` (the focused view's status line: the lowest row showing a `line:column` position, else the last row), `contains`, `titles`.
 
