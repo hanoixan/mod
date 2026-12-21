@@ -9,6 +9,7 @@
 #include "scripted_terminal.hpp"
 #include "text/utf8.hpp"
 #include "ui/screen.hpp"
+#include "ui/theme.hpp"
 
 using namespace mod;
 
@@ -420,4 +421,43 @@ TEST_CASE("a terminal that counts a wide character as one column still shows eac
         frame();
         CHECK(vt.row(0) == std::string("  1 alpha    bravo  "));
     }
+}
+
+TEST_CASE("paper turns every color around: the terminal's own colors become black on bright white, a bright color its plain one") {
+    using namespace theme_color;
+    CHECK(paper_attr(Attr{}) == Attr{black, white + bright, 0});
+    CHECK(paper_attr(Attr{black, white + bright, kBold}) == Attr{white + bright, black, kBold});  // a bar
+    CHECK(paper_attr(Attr{white, black + bright, 0}) == Attr{black, white, 0});                  // the unfocused one
+    CHECK(paper_attr(Attr{black, blue + bright, 0}) == Attr{white + bright, blue, 0});            // the selected item
+    CHECK(paper_attr(Attr{kDefaultColor, kDefaultColor, kReverse | kDim}) == Attr{black, white + bright, kReverse | kDim});
+    const std::uint8_t plain[] = {white + bright, red, green, yellow, blue, magenta, cyan, black};
+    for (std::uint8_t c = 0; c < 8; ++c) {
+        CAPTURE(int{c});
+        CHECK(paper_attr(Attr{c, c, 0}) == Attr{plain[c], plain[c], 0});
+        const std::uint8_t lit = static_cast<std::uint8_t>(c + bright);
+        const std::uint8_t want = c == black ? white : c == white ? black : c;
+        CHECK(paper_attr(Attr{lit, lit, 0}) == Attr{want, want, 0});
+    }
+}
+
+TEST_CASE("a Screen on paper sends every cell turned around, and redraws everything when paper is turned on or off") {
+    RecordingTerminal t;
+    Screen screen(t);
+    screen.resize({2, 6});
+    screen.print(0, 0, 6, "hi", Attr{});
+    screen.print(1, 0, 6, "yo", Attr{kDefaultColor, kDefaultColor, kBold});
+    screen.set_paper(true);
+    REQUIRE(screen.flush());
+    CHECK(t.written.find("\x1b[0;30;107mhi") != std::string::npos);         // black text on a bright white page
+    CHECK(t.written.find("\x1b[0;1;38;5;16;107myo") != std::string::npos);  // bold black stays black
+
+    t.written.clear();
+    screen.set_paper(true);  // no change: nothing to redraw
+    REQUIRE(screen.flush());
+    CHECK(t.written.find("hi") == std::string::npos);
+
+    screen.set_paper(false);
+    REQUIRE(screen.flush());
+    CHECK(t.written.find("\x1b[0mhi") != std::string::npos);  // drawn again, in the terminal's own colors
+    CHECK(t.written.find("107") == std::string::npos);
 }

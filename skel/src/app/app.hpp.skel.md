@@ -1,7 +1,7 @@
 ---
 role: product
 untested: needs a real terminal and every component wired together; it is exercised by running mod, and no automated test drives it
-stamp: source 93c4f1c2, stand-in f77f9446
+stamp: source 93c4f1c2, stand-in 79232381
 ---
 # module: app
 
@@ -81,7 +81,7 @@ While the viewer is open, keys go to the menu, a prompt or the search panel when
 
 **Cursor.** At startup, and whenever it changes, the `cursor_style` setting is given to the Screen with `set_cursor_style`.
 
-**Colors.** At startup the `darkness` setting is given to the active [ColorTheme](../ui/theme.hpp.skel.md#class-colortheme) (and again, with a full redraw, whenever it changes), then the `colors` member of the settings is handed to it with `apply`; the first warning is shown as "settings.json colors: <warning>" with "(and N more)". The `Colors` command opens the [Colors editor](../ui/colors_view.hpp.skel.md#class-colorsview). Its `edit` opens a `color` prompt prefilled with the spec, which stays open with the parse error until the text parses and is then set with `ColorTheme.set`; `reset` resets that entry; `reset_all` confirms (Reset / Cancel) first. After every change App saves `ColorTheme.overrides()` with [Settings.set_raw](./settings.hpp.skel.md#function-set_raw) (removing the member when nothing differs) and invalidates the screen so everything redraws in the new look. Enter on the `colors` row of User Settings runs `Colors`.
+**Colors.** At startup the `darkness` setting is given to the active [ColorTheme](../ui/theme.hpp.skel.md#class-colortheme) (and again, with a full redraw, whenever it changes), and paper is given to the screen with [set_paper](../ui/screen.hpp.skel.md#function-paper_attr) when `run` starts and whenever the setting changes, then the `colors` member of the settings is handed to it with `apply`; the first warning is shown as "settings.json colors: <warning>" with "(and N more)". The `Colors` command opens the [Colors editor](../ui/colors_view.hpp.skel.md#class-colorsview). Its `edit` opens a `color` prompt prefilled with the spec, which stays open with the parse error until the text parses and is then set with `ColorTheme.set`; `reset` resets that entry; `reset_all` confirms (Reset / Cancel) first. After every change App saves `ColorTheme.overrides()` with [Settings.set_raw](./settings.hpp.skel.md#function-set_raw) (removing the member when nothing differs) and invalidates the screen so everything redraws in the new look. Enter on the `colors` row of User Settings runs `Colors`.
 
 **Paths in messages.** Full paths in status messages ("cannot open …", "not found: …") and in the help's list of manual folders are shown with [display_path](../platform/path_text.hpp.skel.md#function-display_path), so Windows users read `C:\…`.
 

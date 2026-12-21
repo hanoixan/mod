@@ -21,8 +21,8 @@ inline constexpr std::uint8_t black = 0, red = 1, green = 2, yellow = 3, blue = 
 inline constexpr std::uint8_t bright = 8;
 }  // namespace theme_color
 
-// How dark the screen is: `normal` uses reverse video for the bars and markers, `night`
-// bright bold text instead, and `paper` inverts the text area into a light page.
+// How dark the screen is: `normal` and `night` draw on the terminal's own dark screen, and
+// `paper` turns every look around for a light one as it is drawn (see paper_attr).
 enum class Darkness { night, normal, paper };
 
 // A parsed color spec: words over the 16 ANSI colors. Unset colors leave the
@@ -73,11 +73,11 @@ public:
 
     Attr attr(Style style, std::uint8_t modifiers = 0) const;
     // The status line of a split that does not have the focus: readable text on a band
-    // darker than the focused one's, fixed for each darkness (not a Colors entry). On a VT100,
+    // darker than the focused one's, the `statusUnfocused` entry. On a VT100,
     // the focused look.
     Attr unfocused_status() const;
 
-    // The default looks follow the darkness; overrides still win.
+    // The darkness, for the screen to draw with; the looks are the same in every darkness.
     void set_darkness(Darkness d);
     Darkness darkness() const noexcept { return darkness_; }
     // `a` laid over the page: default colors take the page's, and the page's reverse inverts.

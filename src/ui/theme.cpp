@@ -112,19 +112,6 @@ const ColorEntry* find_entry(std::string_view name) {
     return nullptr;
 }
 
-// An entry's default at this darkness: night and paper replace the reverse-video looks
-// (and paper's page), and paper's light page keeps the plain blues that the table's
-// bright ones replace on a dark screen; everything else keeps its table default.
-std::string_view default_spec(const ColorEntry& e, Darkness d) {
-    if (d == Darkness::paper) {
-        if (e.name == "page") return "black on-bright-white";
-        if (e.name == "event" || e.name == "function" || e.name == "method") return "blue";
-        if (e.name == "markdownLinkText") return "underline blue";
-        if (e.name == "markdownLinkUrl") return "blue";
-        if (e.name == "menuSelected" || e.name == "listSelected") return "bright-white on-blue";
-    }
-    return e.default_spec;
-}
 
 // The vt100 look of a style: no color, only bold, underline and reverse, and the same
 // whatever the darkness.
@@ -222,7 +209,7 @@ ColorTheme::ColorTheme() {
 std::string_view ColorTheme::spec_text(const ColorEntry& e) const {
     if (const auto it = session_.find(e.name); it != session_.end()) return it->second;
     if (const auto it = overrides_.find(e.name); it != overrides_.end()) return it->second;
-    return default_spec(e, darkness_);
+    return e.default_spec;
 }
 
 void ColorTheme::rebuild() {
@@ -252,7 +239,7 @@ std::vector<std::string> ColorTheme::apply(const Json& colors) {
             warnings.push_back(std::format("{}: must be a string", name));
         } else if (auto spec = parse_color_spec(value.as_string(), e->modifier_bit != 0); !spec) {
             warnings.push_back(std::format("{}: {}", name, spec.error().message));
-        } else if (*spec != *parse_color_spec(default_spec(*e, darkness_), e->modifier_bit != 0)) {
+        } else if (*spec != *parse_color_spec(e->default_spec, e->modifier_bit != 0)) {
             overrides_.insert_or_assign(name, value.as_string());
         }
     }
@@ -266,7 +253,7 @@ Status ColorTheme::set(std::string_view name, std::string_view spec) {
     auto parsed = parse_color_spec(spec, e->modifier_bit != 0);
     if (!parsed) return std::unexpected(parsed.error());
     session_.erase(std::string(name));  // a change in the Colors editor replaces the command line's
-    if (*parsed == *parse_color_spec(default_spec(*e, darkness_), e->modifier_bit != 0)) {
+    if (*parsed == *parse_color_spec(e->default_spec, e->modifier_bit != 0)) {
         overrides_.erase(std::string(name));
     } else {
         overrides_.insert_or_assign(std::string(name), std::string(spec));

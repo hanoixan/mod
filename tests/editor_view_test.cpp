@@ -323,15 +323,15 @@ TEST_CASE("the status line centers its message between the name and the position
 }
 
 
-TEST_CASE("paper: the text area is drawn on the page, the overflow marker is not") {
+TEST_CASE("a page color: the text area is drawn on the page, the overflow marker is not") {
     Fixture f("paper.txt", "abcdefghijklmnopqrstuvwxyz\n", 2, 20);
-    active_theme().set_darkness(Darkness::paper);
+    REQUIRE(active_theme().set("page", "black on-bright-white"));
     f.view->render(f.screen, f.area, std::nullopt, false);
     const Attr page = attr_for(Style::page);
     CHECK(f.screen.cell(0, 0).attr.bg == page.bg);   // text
     CHECK(f.screen.cell(1, 5).attr == page);         // past the end of the text
     CHECK(f.screen.cell(0, 19).attr == attr_for(Style::overflow_marker));
-    active_theme().set_darkness(Darkness::normal);
+    active_theme().reset("page");
 }
 
 TEST_CASE("preview mode draws the inserted text highlighted and the removed text struck, with no selection") {

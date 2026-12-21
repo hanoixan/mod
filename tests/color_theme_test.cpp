@@ -257,7 +257,7 @@ TEST_CASE("vt100: the fallback table, with no color and only bold, underline and
     CHECK(t.attr(Style::lsp_keyword) == Attr{red, kDefaultColor, kBold});  // the override is back
 }
 
-TEST_CASE("darkness: the bars are the same black on bright white in every look; paper inverts the page") {
+TEST_CASE("darkness: the theme's looks are the same in every darkness (paper turns them around on the screen)") {
     ColorTheme t;
     const Attr bar{black, white + bright, 0};
     const Attr unfocused{white, black + bright, 0};
@@ -270,12 +270,10 @@ TEST_CASE("darkness: the bars are the same black on bright white in every look; 
         CHECK(t.attr(Style::status_unfocused) == unfocused);
         CHECK(t.unfocused_status() == unfocused);
         CHECK(t.is_default("status"));
+        CHECK(t.attr(Style::page) == Attr{});
+        CHECK(t.spec_of("function") == "bright-blue");
+        CHECK(t.spec_of("menuSelected") == "black on-bright-blue");
     }
-    t.set_darkness(Darkness::normal);
-    CHECK(t.attr(Style::page) == Attr{});
-    t.set_darkness(Darkness::paper);
-    CHECK(t.attr(Style::page) == Attr{black, white + bright, 0});
-    CHECK(t.spec_of("page") == "black on-bright-white");
 }
 
 TEST_CASE("the unfocused status line is a color of its own, set like any other") {
@@ -296,15 +294,17 @@ TEST_CASE("darkness: overrides still win, and a spec equal to the level's defaul
     t.set_darkness(Darkness::paper);
     REQUIRE(t.set("page", "black on-white"));
     CHECK(t.attr(Style::page) == Attr{black, white, 0});
+    REQUIRE(t.set("page", "plain"));  // the default, in paper as in normal
+    CHECK(t.is_default("page"));
 }
 
 TEST_CASE("on_page lays a look over the page: default colors take the page's, reverse inverts") {
     ColorTheme t;
-    t.set_darkness(Darkness::paper);
+    REQUIRE(t.set("page", "black on-bright-white"));
     CHECK(t.on_page(Attr{}) == Attr{black, white + bright, 0});
     CHECK(t.on_page(Attr{magenta, kDefaultColor, kBold}) == Attr{magenta, white + bright, kBold});
     CHECK(t.on_page(Attr{black, yellow, 0}) == Attr{black, yellow, 0});  // its own background stays
-    t.set_darkness(Darkness::normal);
+    REQUIRE(t.set("page", "plain"));
     CHECK(t.on_page(Attr{magenta, kDefaultColor, 0}) == Attr{magenta, kDefaultColor, 0});
 }
 
@@ -328,9 +328,9 @@ TEST_CASE("vt100: the bars, menus and lists stand out from text, the same in eve
     }
 }
 
-TEST_CASE("defaults use no dark blue on a dark screen; paper keeps the plain blues") {
+TEST_CASE("defaults use no dark blue on a dark screen, in every darkness") {
     ColorTheme t;
-    for (Darkness d : {Darkness::normal, Darkness::night}) {
+    for (Darkness d : {Darkness::normal, Darkness::night, Darkness::paper}) {
         t.set_darkness(d);
         CHECK(t.spec_of("markdownLinkText") == "underline bright-blue");
         CHECK(t.spec_of("markdownLinkUrl") == "bright-blue");
@@ -338,13 +338,8 @@ TEST_CASE("defaults use no dark blue on a dark screen; paper keeps the plain blu
         CHECK(t.spec_of("method") == "bright-blue");
         CHECK(t.spec_of("event") == "bright-blue");
         CHECK(t.spec_of("menuSelected") == "black on-bright-blue");
+        CHECK(t.is_default("function"));
     }
-    t.set_darkness(Darkness::paper);
-    CHECK(t.spec_of("markdownLinkText") == "underline blue");
-    CHECK(t.spec_of("markdownLinkUrl") == "blue");
-    CHECK(t.spec_of("function") == "blue");
-    CHECK(t.spec_of("menuSelected") == "bright-white on-blue");
-    CHECK(t.is_default("function"));
 }
 
 

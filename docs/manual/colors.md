@@ -136,16 +136,18 @@ The editor shows a modifier's sample as a variable with the modifier on.
 
 ## Darkness
 
-The `darkness` [setting](settings.md) changes the defaults of the page, and of the blue used for links, functions, methods and events: dark blue is hard to read on a dark screen, so normal and night use bright blue for them, and paper's light page uses plain blue. Colors you set yourself still apply over it.
+The `darkness` [setting](settings.md) is `normal` by default; `night` looks the same. `paper` turns every color around for a light screen as it is drawn, your own colors included, so you set your colors once, as they look on a dark screen:
 
-| Name | normal (the default) | night | paper |
-|---|---|---|---|
-| `page` | `plain` | `plain` | `black on-bright-white` |
-| `event`, `function`, `method`, `markdownLinkUrl` | `bright-blue` | `bright-blue` | `blue` |
-| `markdownLinkText` | `underline bright-blue` | `underline bright-blue` | `underline blue` |
-| `menuSelected`, `listSelected` | `black on-bright-blue` | `black on-bright-blue` | `bright-white on-blue` |
+| On a dark screen | On paper |
+|---|---|
+| the terminal's own text and background | `black` text on a `bright-white` page |
+| `black` | `bright-white` |
+| `white`, `bright-white` | `black` |
+| `bright-black` | `white` |
+| `bright-red`, `bright-green` … `bright-cyan` | `red`, `green` … `cyan` |
+| `red`, `green` … `cyan` | the same |
 
-The bars are the same in every look: the status line of the view you are in, the menu bar and the overflow markers are black on bright white, and the other split views' status lines are white on dark grey. Paper turns the text area into a light page.
+Bold, dim, italic, underline, reverse and strike stay as they are. So on paper the bars and the menu bar are bright white on black, the selected menu item and row are bright white on blue, and the other split views' status lines are black on light grey.
 
 ## In vt100 mode
 

@@ -1,6 +1,6 @@
 ---
 role: product
-stamp: source c82aa7a8, stand-in c4bf8cc3
+stamp: source 646ea8fa, stand-in 73906006
 ---
 # module: highlight
 
@@ -25,7 +25,7 @@ The common vocabulary for anything that colors text. Highlighters produce **styl
 - Markdown: `md_heading1` … `md_heading6`, `md_emphasis` (italic), `md_strong` (bold), `md_strike`, `md_code`, `md_code_block`, `md_link_text`, `md_link_url`, `md_quote`, `md_list_marker`, `md_markup` (the dimmed `*`, `#`, backtick and similar characters).
 - LSP standard token types, each with an `lsp_` prefix (parallel to `md_`) and in snake_case, because several names are C++ keywords: `lsp_namespace`, `lsp_type`, `lsp_class`, `lsp_enum`, `lsp_interface`, `lsp_struct`, `lsp_type_parameter`, `lsp_parameter`, `lsp_variable`, `lsp_property`, `lsp_enum_member`, `lsp_event`, `lsp_function`, `lsp_method`, `lsp_macro`, `lsp_keyword`, `lsp_modifier`, `lsp_comment`, `lsp_string`, `lsp_number`, `lsp_regexp`, `lsp_operator`, `lsp_decorator`. They map from the LSP names `namespace`, `type`, `class`, `enum`, `interface`, `struct`, `typeParameter`, `parameter`, `variable`, `property`, `enumMember`, `event`, `function`, `method`, `macro`, `keyword`, `modifier`, `comment`, `string`, `number`, `regexp`, `operator`, `decorator`.
 - `constant`: a literal constant named by a word (`True`, `None`, `nullptr`, `false`), from the syntax layer.
-- `page`: the text area's background, set by the theme's darkness.
+- `page`: the text area's background.
 - `history_inserted`, `history_removed`: the Undo History pane's preview of a step's change.
 - Merge conflicts ([merge_colors](./merge_colors.hpp.skel.md)): `merge_banner` (a diff3 block's four marker lines), `merge_your_insertion`, `merge_your_deletion`, `merge_their_insertion`, `merge_their_deletion`, `merge_both_insertion` and `merge_both_deletion` (what yours, theirs or both added to the base, and the base's text that yours, theirs or both deleted or replaced), in that order after `list_selected_unfocused`.
 - UI: `search_match`, `search_other` (the other matches on screen while the find bar is open), `selection`, `gutter`, `gutter_current`, `status`, `menu`, `menu_selected`, `error`, `history_read_only` (dimmed read-only rows in the undo-history panel), `status_unfocused` (another split's status line), `list_selected` and `list_selected_unfocused` (a list's selected row, the folder tree's or the Undo History pane's, with and without the keys), `overflow_marker` (the `>` on a row whose line runs past the right edge; kept last, since the theme's tables are sized by it).

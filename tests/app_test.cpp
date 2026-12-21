@@ -27,6 +27,7 @@ struct Run {
     std::vector<ScriptStep> steps;
     std::string last_screen;
     std::vector<std::string> titles;
+    std::string written;  // every byte App wrote, when Setup::record asked for it
 };
 
 struct File {
@@ -38,6 +39,7 @@ struct Setup {
     bool view_mode = false;
     std::string term = "xterm-256color";
     std::string settings_json;  // settings.json's text, if any
+    bool record = false;        // keep every byte App writes, in Run::written
 };
 
 Setup view_mode_setup() {
@@ -79,6 +81,7 @@ Run run_app(const std::string& name, const std::vector<File>& files, std::vector
     }
     auto owned = std::make_unique<ScriptedTerminal>(12, 80, std::move(steps));
     ScriptedTerminal* term = owned.get();
+    term->record = setup.record;
     Run run;
     // The working folder is the test's: the folder tree's root.
     const fs::path cwd = fs::current_path();
@@ -93,6 +96,7 @@ Run run_app(const std::string& name, const std::vector<File>& files, std::vector
         run.steps = term->steps();
         for (int r = 0; r < term->screen().rows(); ++r) run.last_screen += term->screen().row(r) + "\n";
         run.titles = term->screen().titles();
+        run.written = term->written;
     }
     return run;
 }
@@ -578,6 +582,43 @@ TEST_CASE("the menu takes clicks while it is shown") {
                               {"Esc closes the dialog", "\x1b", [](const VtScreen& s) { return !s.contains(" Save As "); }},
                               {"quit", "\x11", nullptr}});
     check_steps(run);
+}
+
+TEST_CASE("darkness paper draws the whole screen turned around: black text on a bright white page, light bars on black") {
+    for (const bool paper : {true, false}) {
+        CAPTURE(paper);
+        Setup setup = settings_setup(paper ? R"({"darkness": "paper"})" : R"({"darkness": "normal"})");
+        setup.record = true;
+        const auto run = run_app(paper ? "paper" : "not-paper", {File{"file.txt", "alpha\n"}},
+                                 {{"start", "", status_has("1:1")}, {"quit", "\x11", nullptr}}, setup);
+        check_steps(run);
+        CHECK((run.written.find("\x1b[0;30;107m alpha") != std::string::npos) == paper);  // the text after the gutter, on the page
+        CHECK((run.written.find("\x1b[0m alpha") != std::string::npos) == !paper);        // the terminal's own colors
+        CHECK((run.written.find("\x1b[0;97;40m") != std::string::npos) == paper);        // the status line
+    }
+}
+
+TEST_CASE("darkness changed to paper in User Settings turns the screen around at once") {
+    const auto shows = [](std::string_view a, std::string_view b) {
+        return [a, b](const VtScreen& s) {
+            for (int r = 0; r < s.rows(); ++r)
+                if (s.row(r).find(a) != std::string::npos && s.row(r).find(b) != std::string::npos) return true;
+            return false;
+        };
+    };
+    Setup setup;
+    setup.record = true;
+    std::string down;
+    for (int i = 0; i < 9; ++i) down += "\x1b[B";  // to Darkness, the tenth setting
+    const auto run = run_app("paper-live", {File{"file.txt", "alpha\n"}},
+                             {{"start", "", status_has("1:1")},
+                              {"Options > User Settings", "\x1bxou", shows("User Settings", "─")},
+                              {"Darkness: normal to paper", down + "\x1b[C", shows("Darkness", "paper")},
+                              {"Esc: closed", "\x1b", status_has("1:1")},
+                              {"quit", "\x11", nullptr}},
+                             setup);
+    check_steps(run);
+    CHECK(run.written.find("\x1b[0;97;40m") != std::string::npos);  // a bar, light on black
 }
 
 TEST_CASE("with the mouse setting off, clicks do nothing") {

@@ -61,8 +61,8 @@ constexpr SettingSpec kSpecs[] = {
      "How mod writes to the terminal: auto detects it, vt100 uses only VT100 codes (bold, underline and reverse, no "
      "color), xterm uses colors and modern features. Applies the next time mod starts.", kTerminalModes},
     {"darkness", T::choice, 1, 0, 2, "Darkness",
-     "How dark the screen is. normal uses reverse video for the bars and markers; night draws them as bold "
-     "bright text on a dark grey band; paper draws the text on a light page and the bars as plain text.", kDarkness},
+     "How dark the screen is. normal and night draw light text on the terminal's dark background; paper "
+     "turns every color around for a light screen: black text on a bright white page, with dark bars.", kDarkness},
     {"cursor_style", T::choice, 0, 0, 5, "Cursor style",
      "The text cursor's shape: a vertical bar, a block or an underline, steady or blinking. Some terminals "
      "ignore it, and it has no effect in vt100 mode.", kCursorStyles},
