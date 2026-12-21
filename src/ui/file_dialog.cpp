@@ -208,8 +208,9 @@ bool FileDialog::move_focus_by_arrow(Key arrow) {
     // reached any other way (Tab, a click), it counts as the left edge.
     const int x = here[static_cast<std::size_t>(at)].x >= 0 ? here[static_cast<std::size_t>(at)].x : focus_ == nav_zone_ ? nav_x_ : 0;
     FocusZone to = focus_;
-    if (arrow == Key::Left && at > 0) to = here[static_cast<std::size_t>(at - 1)].zone;
-    if (arrow == Key::Right && at + 1 < static_cast<int>(here.size())) to = here[static_cast<std::size_t>(at + 1)].zone;
+    const auto here_at = static_cast<std::size_t>(at);
+    if (arrow == Key::Left && here_at > 0) to = here[here_at - 1].zone;
+    if (arrow == Key::Right && here_at + 1 < here.size()) to = here[here_at + 1].zone;
     const int target = arrow == Key::Up ? row - 1 : arrow == Key::Down ? row + 1 : -1;
     if (target >= 0 && target < static_cast<int>(std::size(kGrid))) {
         // The part of that row nearest across to this one.
