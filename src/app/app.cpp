@@ -1088,6 +1088,7 @@ void App::apply_to_session(const SettingSpec& spec) {
         screen_.set_cursor_style(settings_.cursor_style());
     } else if (spec.key == "darkness") {
         active_theme().set_darkness(settings_.darkness());
+        screen_.set_paper(settings_.darkness() == Darkness::paper);
         screen_.invalidate();
     }
 }
@@ -2671,6 +2672,7 @@ int App::run() {
     screen_.set_output(output);
     active_theme().set_vt100(terminal_mode_ == TerminalMode::vt100);
     set_vt100_text(terminal_mode_ == TerminalMode::vt100);
+    screen_.set_paper(active_theme().darkness() == Darkness::paper);
     screen_.resize(terminal_->size());
     after_command();
     for (const InputEvent& e : decoder_.feed(std::as_bytes(std::span(typed.data(), typed.size())))) dispatch(e);

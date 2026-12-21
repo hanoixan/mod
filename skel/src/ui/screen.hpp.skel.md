@@ -1,6 +1,6 @@
 ---
 role: product
-stamp: source 1f7e27b8, stand-in a43373fd
+stamp: source 846371b0, stand-in efa48687
 ---
 # module: screen
 
@@ -41,6 +41,17 @@ A double-buffered cell grid that renders to VT escape sequences. Each frame is d
 `{ std::array<char, 8> utf8; uint8_t len; uint8_t width; Attr attr; }`. A width-2 cell is followed by a continuation cell with `width = 0`. Sequences longer than 8 bytes, such as long combining runs, are truncated to the base character.
 
 - **Access:** public.
+
+## function: paper_attr
+
+`Attr paper_attr(Attr a)`: a look as the `paper` [darkness](./theme.hpp.skel.md#class-colortheme) draws it, turned around for a light screen. The terminal's default text becomes `black` and its default background `bright-white`; `black` becomes `bright-white`; `white` and `bright-white` become `black`; `bright-black` becomes `white`; the other bright colors become their plain ones, which read better on white; the plain colors stay. Flags are kept, so bold black still goes out as 256-color black.
+
+- **Inputs:** `a`: a look as the theme gave it.
+- **Returns:** the look with both colors turned around, never the terminal default.
+- **State changes:** none.
+- **Access:** public.
+- **Required:** always.
+- **Unknowns:** none
 
 ## class: Screen
 
@@ -135,7 +146,7 @@ A double-buffered cell grid that renders to VT escape sequences. Each frame is d
 
 - **Inputs:** none.
 - **Returns:** `Status`.
-- **State changes:** diffs back against front, builds the frame through its [TerminalOutput](../platform/terminal_output.hpp.skel.md#class-terminaloutput) (the frame's prefix and suffix, cursor moves `ESC[r;cH`, the output's SGR for each change of look, each cell's character through [append_cell](../platform/terminal_output.hpp.skel.md#function-append_cell)), writes it, and copies back to front. A wide character is sent over two blanks, and the cursor is moved again after it: a terminal whose width table counts it one column wide (xterm.js's default, Unicode 6) would otherwise draw the rest of the row a column to the left and keep cells front says were overwritten (issue 28). The cursor is moved again after a cell of more than one code point as well (a character with VS16, a combining mark, part of a ZWJ sequence): a terminal can draw it wider than mod counts it (most give `❤️` two columns where mod gives one), which would push the rest of the row right (issue 35). Its glyph may then overlap the next cell, so the cell after it is always sent again after it, even when unchanged, and nothing after it lands in the wrong column. `set_output` chooses the output (xterm until then) and invalidates the screen. `set_cursor_style` chooses the cursor's shape (a bar until then); the frame sends it through [cursor_shape](../platform/terminal_output.hpp.skel.md#function-cursor_shape) when it differs from the last one sent, and after every full redraw.
+- **State changes:** diffs back against front, builds the frame through its [TerminalOutput](../platform/terminal_output.hpp.skel.md#class-terminaloutput) (the frame's prefix and suffix, cursor moves `ESC[r;cH`, the output's SGR for each change of look, each cell's character through [append_cell](../platform/terminal_output.hpp.skel.md#function-append_cell)), writes it, and copies back to front. A wide character is sent over two blanks, and the cursor is moved again after it: a terminal whose width table counts it one column wide (xterm.js's default, Unicode 6) would otherwise draw the rest of the row a column to the left and keep cells front says were overwritten (issue 28). The cursor is moved again after a cell of more than one code point as well (a character with VS16, a combining mark, part of a ZWJ sequence): a terminal can draw it wider than mod counts it (most give `❤️` two columns where mod gives one), which would push the rest of the row right (issue 35). Its glyph may then overlap the next cell, so the cell after it is always sent again after it, even when unchanged, and nothing after it lands in the wrong column. `set_output` chooses the output (xterm until then) and invalidates the screen. `set_paper(bool)` sends every cell through [paper_attr](#function-paper_attr) from then on (the buffers keep the looks as drawn, so the diff is unchanged) and invalidates the screen when it changes; `paper()` reads it. `set_cursor_style` chooses the cursor's shape (a bar until then); the frame sends it through [cursor_shape](../platform/terminal_output.hpp.skel.md#function-cursor_shape) when it differs from the last one sent, and after every full redraw.
 - **Access:** App, once per loop iteration when anything changed, and from App's progress sink while a long operation blocks the loop.
 
 ### function: invalidate

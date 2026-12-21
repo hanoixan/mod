@@ -1,6 +1,6 @@
 ---
 role: product
-stamp: source 9ace9b8b, stand-in 3369df79
+stamp: source 0fe43289, stand-in f605c55d
 ---
 # module: theme
 
@@ -59,11 +59,11 @@ Each style and each modifier has a **name** (camelCase, the LSP's own names wher
 | `status` | `status` | `black on-bright-white` |
 | `statusUnfocused` | `status_unfocused` | `white on-bright-black` |
 | `menu` | `menu` | `black on-bright-white` |
-| `menuSelected` | `menu_selected` | `bold black on-bright-blue` |
+| `menuSelected` | `menu_selected` | `black on-bright-blue` |
 | `error` | `error` | `bold bright-white on-red` |
 | `historyReadOnly` | `history_read_only` | `dim` |
 | `overflowMarker` | `overflow_marker` | `black on-bright-white` |
-| `listSelected` | `list_selected` | `bold black on-bright-blue` |
+| `listSelected` | `list_selected` | `black on-bright-blue` |
 | `listSelectedUnfocused` | `list_selected_unfocused` | `reverse` |
 | `page` | `page` | `plain` |
 | `historyInserted` | `history_inserted` | `black on-green` |
@@ -88,16 +88,9 @@ Modifiers are applied on top of the style's look in this order, each adding its 
 
 **In vt100 mode** there is no color, dim, italic or strike, so the theme answers from a fixed fallback table instead, and color overrides do not apply: keywords, modifiers, macros, Markdown headings and strong text, `gutterCurrent` and the `declaration` modifier are bold; comments, Markdown emphasis, quotes and links are underlined; strike (Markdown, `deprecated`, `historyRemoved` and the three merge deletions) becomes reverse; `historyInserted` and the three merge insertions are underlined; the bars and highlights stand out from plain text: `selection`, `status`, `statusUnfocused`, `menu`, `overflowMarker`, `searchMatch`, `listSelected` and `mergeBanner` are reverse (only the focused status line's `>` tells the status lines apart), `listSelectedUnfocused` underlined, and `menuSelected` plain (cut out of the reverse menu); `error` is bold reverse; everything else, color-only text included, is plain. The vt100 look does not follow darkness: it is the same in normal, night and paper, the page included.
 
-**Darkness** (`enum class Darkness { night, normal, paper }`, the `darkness` [setting](../app/settings.hpp.skel.md#function-setting_specs)) changes the defaults of the page and the blues (the bars are the same in every look) (no default uses dark blue on a dark screen; paper's light page keeps it), and only the defaults: an override still wins, and a spec equal to the level's default is no override.
+**Darkness** (`enum class Darkness { night, normal, paper }`, the `darkness` [setting](../app/settings.hpp.skel.md#function-setting_specs)) no longer changes any default: every entry has the same default in every darkness (no default uses dark blue on a dark screen), and `set_darkness` only records it for the screen. `paper` is drawn by the [Screen](./screen.hpp.skel.md#function-paper_attr), which turns every look around for a light screen as it is sent, overrides included, so a color is set once, as it looks on a dark screen.
 
-| Name | normal | night | paper |
-|---|---|---|---|
-| `page` | `plain` | `plain` | `black on-bright-white` |
-| `event`, `function`, `method`, `markdownLinkUrl` | `bright-blue` | `bright-blue` | `blue` |
-| `markdownLinkText` | `underline bright-blue` | `underline bright-blue` | `underline blue` |
-| `menuSelected`, `listSelected` | `bold black on-bright-blue` | `bold black on-bright-blue` | `bold bright-white on-blue` |
-
-`page` is the background the text area is drawn on: EditorView and the help viewer lay each of their looks over it with `on_page` (its colors fill in a look's default colors, and its reverse inverts the look, so a selection still shows). The overflow marker is not laid over it, so in paper it stands out as the terminal's own colors. In vt100 mode the page is plain whatever the darkness.
+`page` is the background the text area is drawn on: EditorView and the help viewer lay each of their looks over it with `on_page` (its colors fill in a look's default colors, and its reverse inverts the look, so a selection still shows). The overflow marker is not laid over it. In vt100 mode the page is plain whatever the darkness.
 
 `selection`, `searchMatch` and `searchOther` are overlays: EditorView combines them with the text's own look as before (the selection adds its attributes; a search match replaces the look). Apart from `variable`, `property`, `parameter`, the new `constant` and the two new modifiers, every default is the look the fixed table gave before.
 
@@ -172,7 +165,7 @@ Modifiers are applied on top of the style's look in this order, each adding its 
 
 ### function: attr
 
-- **Inputs:** a `Style`; `modifiers`: the modifier bits. `set_vt100(bool)` switches to the vt100 fallback table described above; `set_darkness(Darkness)` chooses the defaults by darkness; `on_page(Attr)` lays a look over the page (and the free `on_page` does so in the active theme).
+- **Inputs:** a `Style`; `modifiers`: the modifier bits. `set_vt100(bool)` switches to the vt100 fallback table described above; `set_darkness(Darkness)` records the darkness, which App gives the screen (`darkness()` reads it); `on_page(Attr)` lays a look over the page (and the free `on_page` does so in the active theme).
 - **Returns:** the `Attr`: the style's spec (fg, bg and flags; unset colors are the terminal default), then each set modifier's spec merged in the table's order.
 - **State changes:** none. Looks are cached per style and recomputed only after a change.
 - **Access:** `attr_for`.

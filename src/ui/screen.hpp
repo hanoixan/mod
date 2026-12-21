@@ -38,6 +38,12 @@ struct Rect {
     int cols = 0;
 };
 
+// A look as paper draws it, turned around for a light screen: the terminal's default
+// colors become black text on a bright white page, black becomes bright white, white and
+// bright white become black, bright black becomes white, and each other bright color
+// becomes its plain one, which reads better on white. Flags are kept.
+Attr paper_attr(Attr a);
+
 // A width-2 cell is followed by a continuation cell with `width == 0`.
 struct Cell {
     std::array<char, 8> utf8{' '};
@@ -58,6 +64,14 @@ public:
         output_ = &output;
         invalidate();
     }
+    // Paper: every cell is sent through paper_attr, the dark screen's colors turned around
+    // for a light one. Redraws everything when it changes.
+    void set_paper(bool on) {
+        if (on == paper_) return;
+        paper_ = on;
+        invalidate();
+    }
+    bool paper() const noexcept { return paper_; }
 
     void resize(TerminalSize size);
     int rows() const noexcept { return rows_; }
@@ -96,6 +110,7 @@ private:
     std::vector<Cell> front_;
     std::vector<Cell> back_;
     bool front_valid_ = false;
+    bool paper_ = false;
     int cursor_row_ = 0;
     int cursor_col_ = 0;
     bool cursor_visible_ = false;

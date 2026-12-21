@@ -227,7 +227,9 @@ public:
     void restore() noexcept override {}
     TerminalSize size() override { return {screen_.rows(), screen_.cols()}; }
     Status write(std::span<const std::byte> bytes) override {
-        screen_.feed(std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+        const std::string_view s(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+        if (record) written += s;
+        screen_.feed(s);
         return {};
     }
     Result<std::size_t> read_input(std::span<std::byte> buf) override {
@@ -290,6 +292,9 @@ public:
     }
 
     const VtScreen& screen() const { return screen_; }
+    // Every byte written, kept only when `record` is set (the screen ignores colors).
+    bool record = false;
+    std::string written;
     const std::vector<ScriptStep>& steps() const { return steps_; }
     std::uint64_t peak_anonymous_bytes() const { return peak_anonymous_.load(); }
 

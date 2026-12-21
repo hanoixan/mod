@@ -445,7 +445,7 @@ TEST_CASE("the list scrolls within the rows above the footer") {
     v.render(screen, area);
     const std::string last = v.row_text(v.selected());
     CHECK(screen_row(screen, 2, 0, 30).starts_with(last.substr(0, 10)));  // the last list row
-    CHECK(screen.cell(2, 0).attr == attr_for(Style::list_selected));
+    CHECK(screen.cell(2, 20).attr == attr_for(Style::list_selected));  // past the bold ● of the current node
     CHECK(screen_row(screen, 4, 0, 14) == "Clear History…");
 }
 

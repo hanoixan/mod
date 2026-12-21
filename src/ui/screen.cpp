@@ -158,6 +158,14 @@ int code_points(const Cell& cell) {
 
 }  // namespace
 
+Attr paper_attr(Attr a) {
+    // black, red … white, then the bright ones
+    static constexpr std::array<std::uint8_t, 16> kPaper{15, 1, 2, 3, 4, 5, 6, 0, 7, 1, 2, 3, 4, 5, 6, 0};
+    a.fg = a.fg == kDefaultColor ? 0 : kPaper[a.fg & 15];
+    a.bg = a.bg == kDefaultColor ? 15 : kPaper[a.bg & 15];
+    return a;
+}
+
 Status Screen::flush() {
     out_.clear();
     out_ += output_->begin_frame();
@@ -180,7 +188,7 @@ Status Screen::flush() {
             if (b.width == 0) continue;  // drawn with the wide cell before it
             if (at_row != r || at_col != c) output_->append_move(out_, r, c);
             if (!current || !(*current == b.attr)) {
-                output_->append_attr(out_, b.attr);
+                output_->append_attr(out_, paper_ ? paper_attr(b.attr) : b.attr);
                 current = b.attr;
             }
             // A terminal's width table can disagree with ours: xterm.js by default (Unicode 6) draws

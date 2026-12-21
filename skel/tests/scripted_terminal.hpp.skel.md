@@ -1,6 +1,6 @@
 ---
 role: test
-stamp: source 8d4b313f, stand-in 35bd4e0f
+stamp: source 30ad119e, stand-in 87b3fc48
 ---
 # module: scripted_terminal
 
@@ -39,7 +39,7 @@ A step: `name`, `keys` typed, `until` (a condition on the screen, or none: done 
 ## class: ScriptedTerminal
 
 - **Inputs:** `rows`, `cols`, the steps, `limit_scale` (multiplies every limit; the tests pass [time_budget](./time_budget.hpp.skel.md#function-time_budget)(1)).
-- **State changes:** `wait` hands out the current step's keys, then checks its condition against the screen App drew before waiting; once met, the next step starts. While a condition is unmet it sleeps up to 20 ms or until `wake`. After the last step it returns `terminated`, so App ends in order. A thread samples anonymous memory every 20 ms (`peak_anonymous_bytes`), since a long save never waits.
+- **State changes:** `wait` hands out the current step's keys, then checks its condition against the screen App drew before waiting; once met, the next step starts. While a condition is unmet it sleeps up to 20 ms or until `wake`. After the last step it returns `terminated`, so App ends in order. With `record` set, it also keeps every byte written, in `written` (the screen ignores colors, so a test of colors reads them there). A thread samples anonymous memory every 20 ms (`peak_anonymous_bytes`), since a long save never waits.
 - **Owns:** as the module.
 - **Access:** app_test, stress_test.
 - **Referred by:** [app_test](./app_test.cpp.skel.md)

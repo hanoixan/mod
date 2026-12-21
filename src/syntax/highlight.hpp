@@ -68,7 +68,7 @@ enum class Style : std::uint8_t {
     menu_selected,
     error,
     history_read_only,
-    page,  // the text area's background, which darkness sets
+    page,  // the text area's background
     history_inserted,  // the Undo History preview: text the selected step inserted
     history_removed,   // ...and text it removed
     status_unfocused,         // a split's status line while another has the focus
