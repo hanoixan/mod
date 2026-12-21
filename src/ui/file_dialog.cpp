@@ -20,6 +20,19 @@ constexpr FocusZone kZones[] = {FocusZone::up,        FocusZone::home,      Focu
                                 FocusZone::list,      FocusZone::filename,  FocusZone::submit,        FocusZone::cancel};
 constexpr int kZoneCount = static_cast<int>(sizeof kZones / sizeof kZones[0]);
 
+// The parts as they are laid out, top to bottom, for Shift+arrows: each with where it
+// starts across the dialog, in percent; -1 for one as wide as the dialog.
+struct GridZone {
+    FocusZone zone;
+    int x;
+};
+constexpr GridZone kToolbar[] = {{FocusZone::up, 0}, {FocusZone::home, 5}, {FocusZone::folder, 12}, {FocusZone::hidden, 85}, {FocusZone::filter, 95}};
+constexpr GridZone kHeaders[] = {{FocusZone::sort_name, 0}, {FocusZone::sort_size, 65}, {FocusZone::sort_modified, 85}};
+constexpr GridZone kList[] = {{FocusZone::list, -1}};
+constexpr GridZone kFile[] = {{FocusZone::filename, -1}};
+constexpr GridZone kActions[] = {{FocusZone::submit, 0}, {FocusZone::cancel, 8}};
+constexpr std::span<const GridZone> kGrid[] = {kToolbar, kHeaders, kList, kFile, kActions};
+
 int zone_index(FocusZone z) {
     for (int i = 0; i < kZoneCount; ++i)
         if (kZones[i] == z) return i;
@@ -127,7 +140,7 @@ void FileDialog::select(int index, int list_rows) {
 
 void FileDialog::jump_to_match(bool forward, bool from_current, int list_rows) {
     const int n = static_cast<int>(entries_.size());
-    const std::string text = lower(filename_.text());
+    const std::string text = lower(typed_.empty() ? filename_.text() : typed_);
     if (text.empty() || n == 0) return;
     int start;
     if (from_current) start = selected_ >= 0 ? ((selected_ + (forward ? 1 : -1)) % n + n) % n : 0;
@@ -136,8 +149,7 @@ void FileDialog::jump_to_match(bool forward, bool from_current, int list_rows) {
     for (int k = 0; k < n; ++k) {
         const int idx = (((start + k * step) % n) + n) % n;
         if (lower(entries_[static_cast<std::size_t>(idx)].name).find(text) != std::string::npos) {
-            selected_ = idx;  // the field keeps its text
-            ensure_visible(list_rows);
+            select(idx, list_rows);  // as the arrows do: a file's name goes into the field
             return;
         }
     }
@@ -146,6 +158,7 @@ void FileDialog::jump_to_match(bool forward, bool from_current, int list_rows) {
 void FileDialog::search_field(int list_rows) {
     match_name_.clear();
     const std::string& text = filename_.text();
+    typed_ = text;
     if (text.empty() || text.find_first_of("/\\") != std::string::npos) return;
     const std::string want = lower(text);
     int found = -1;
@@ -176,6 +189,51 @@ std::string FileDialog::completion() const {
 void FileDialog::move_focus(int delta) {
     leave_edit_modes();
     focus_ = kZones[(zone_index(focus_) + delta + kZoneCount) % kZoneCount];
+}
+
+bool FileDialog::move_focus_by_arrow(Key arrow) {
+    int row = 0;
+    int at = 0;
+    for (int r = 0; r < static_cast<int>(std::size(kGrid)); ++r) {
+        for (int i = 0; i < static_cast<int>(kGrid[r].size()); ++i) {
+            if (kGrid[r][static_cast<std::size_t>(i)].zone == focus_) {
+                row = r;
+                at = i;
+            }
+        }
+    }
+    const std::span<const GridZone> here = kGrid[row];
+    const int x = here[static_cast<std::size_t>(at)].x >= 0 ? here[static_cast<std::size_t>(at)].x : nav_x_;
+    FocusZone to = focus_;
+    if (arrow == Key::Left && at > 0) to = here[static_cast<std::size_t>(at - 1)].zone;
+    if (arrow == Key::Right && at + 1 < static_cast<int>(here.size())) to = here[static_cast<std::size_t>(at + 1)].zone;
+    const int target = arrow == Key::Up ? row - 1 : arrow == Key::Down ? row + 1 : -1;
+    if (target >= 0 && target < static_cast<int>(std::size(kGrid))) {
+        // The part of that row nearest across to this one.
+        int best = 0;
+        for (int i = 1; i < static_cast<int>(kGrid[target].size()); ++i) {
+            if (std::abs(kGrid[target][static_cast<std::size_t>(i)].x - x) < std::abs(kGrid[target][static_cast<std::size_t>(best)].x - x)) best = i;
+        }
+        to = kGrid[target][static_cast<std::size_t>(best)].zone;
+        nav_x_ = x;
+    }
+    if (to == focus_) return false;
+    leave_edit_modes();
+    focus_ = to;
+    return true;
+}
+
+void FileDialog::enter_list(int list_rows) {
+    const int n = static_cast<int>(entries_.size());
+    if (n == 0) return;
+    int idx = -1;
+    const std::string& text = filename_.text();
+    for (int i = 0; i < n && idx < 0 && !text.empty(); ++i)
+        if (entries_[static_cast<std::size_t>(i)].name == text) idx = i;
+    for (int i = 0; i < n && idx < 0 && !text.empty(); ++i)
+        if (lower(entries_[static_cast<std::size_t>(i)].name) == lower(text)) idx = i;
+    if (idx < 0) idx = selected_ >= 0 && selected_ < n ? selected_ : 0;
+    select(idx, list_rows);
 }
 
 void FileDialog::leave_edit_modes() {
@@ -229,10 +287,24 @@ FileDialogResult FileDialog::activate(FocusZone zone) {
 
 FileDialogResult FileDialog::handle_key(const KeyEvent& key, int list_rows) {
     list_rows = std::max(1, list_rows);
+    const FocusZone before = focus_;
+    FileDialogResult result = handle_key_here(key, list_rows);
+    if (focus_ == FocusZone::list && before != FocusZone::list && result.kind == FileDialogResult::Kind::pending) enter_list(list_rows);
+    return result;
+}
+
+FileDialogResult FileDialog::handle_key_here(const KeyEvent& key, int list_rows) {
     // A Select All selection lasts only until a key other than typing, Backspace or Delete,
     // wherever the focus goes; the field with the keys deals with those three itself.
     if (!acts_on_field_selection(key) || focus_ != FocusZone::filename) filename_.deselect();
     const bool shift = (key.mods & kShift) != 0;
+
+    // Shift+arrows move between the parts as they are laid out, from anywhere, the two
+    // small edit modes included (as Tab does).
+    if (key.mods == kShift && (key.key == Key::Up || key.key == Key::Down || key.key == Key::Left || key.key == Key::Right)) {
+        move_focus_by_arrow(key.key);
+        return {};
+    }
 
     // The two small edit modes of the toolbar.
     if (folder_field_ || filter_field_) {
@@ -281,23 +353,18 @@ FileDialogResult FileDialog::handle_key(const KeyEvent& key, int list_rows) {
                 if (!shift) move_focus(1);
                 return {};
             case Key::Up:
-                if (shift) {
-                    jump_to_match(false, true, list_rows);
-                } else {
-                    if (selected_ > 0) --selected_;
-                    else if (selected_ == -1 && n > 0) selected_ = 0;
-                    update_filename_from_selection();
-                    ensure_visible(list_rows);
-                }
+                if (selected_ > 0) --selected_;
+                else if (selected_ == -1 && n > 0) selected_ = 0;
+                update_filename_from_selection();
+                ensure_visible(list_rows);
                 return {};
             case Key::Down:
-                if (shift) {
-                    jump_to_match(true, true, list_rows);
-                } else {
-                    if (selected_ < n - 1) ++selected_;
-                    update_filename_from_selection();
-                    ensure_visible(list_rows);
-                }
+                if (selected_ < n - 1) ++selected_;
+                update_filename_from_selection();
+                ensure_visible(list_rows);
+                return {};
+            case Key::F3:
+                jump_to_match(!shift, true, list_rows);
                 return {};
             case Key::PageUp:
                 select(selected_ <= 0 ? 0 : std::max(0, selected_ - list_rows), list_rows);
