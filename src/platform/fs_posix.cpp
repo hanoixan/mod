@@ -253,16 +253,9 @@ Status write_atomically(const fs::path& target, const ContentProducer& produce,
     const mode_t mode = explicit_mode ? static_cast<mode_t>(*explicit_mode & 07777)
                         : copy_meta ? (mst.st_mode & 07777)
                                     : (0666 & ~current_umask());
-    const bool want_owner = copy_meta && exists && (tst.st_uid != ::geteuid() || tst.st_gid != ::getegid());
-
     // Checks that run before anything is created.
     if (exists && tst.st_nlink > 1)
         return std::unexpected(make_error(ErrorCode::not_atomic, "file has other hard links"));
-    if (want_owner) {
-        const bool root = ::geteuid() == 0;
-        if (!root && (tst.st_uid != ::geteuid() || !in_group(tst.st_gid)))
-            return std::unexpected(make_error(ErrorCode::not_atomic, "file has a different owner or group"));
-    }
 
     auto created = create_unique(dir, "." + name + ".mod-tmp-", O_WRONLY);
     if (!created) {
@@ -272,6 +265,18 @@ Status write_atomically(const fs::path& target, const ContentProducer& produce,
         return std::unexpected(std::move(e));
     }
     TempGuard tmp = std::move(*created);
+
+    // The owner and group the new file has to be given are the target's, when they differ
+    // from what the temp file got: a new file's group is not always the user's (on macOS and
+    // the BSDs it is the folder's, wheel under /tmp; on Linux, a setgid folder's).
+    struct stat nst {};
+    if (::fstat(tmp.fd, &nst) != 0) return std::unexpected(from_errno("stat " + tmp.path));
+    const bool want_owner = copy_meta && exists && (tst.st_uid != nst.st_uid || tst.st_gid != nst.st_gid);
+    if (want_owner) {
+        const bool root = ::geteuid() == 0;
+        if (!root && (tst.st_uid != ::geteuid() || !in_group(tst.st_gid)))
+            return std::unexpected(make_error(ErrorCode::not_atomic, "file has a different owner or group"));
+    }
 
     if (auto s = stream_into(tmp.fd, produce, tmp.path); !s) return s;
     if (auto s = full_sync(tmp.fd, tmp.path); !s) return s;

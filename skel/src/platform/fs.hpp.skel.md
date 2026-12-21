@@ -74,7 +74,7 @@ The function checks whether a rename would lose something or cannot happen, and 
 
 - the target exists and is writable, but its directory is not (`EACCES` or `EPERM` when creating the temp file);
 - the target has other hard links (`st_nlink > 1`): a rename would give this name new content and leave the other links with the old;
-- the target's owner or group differ from what the new file would get, and the process cannot `fchown` the temp file to match;
+- the target's owner or group differ from what the new file would get (read from the temp file once created: a new file's group is the user's on Linux, but its folder's on macOS and the BSDs, wheel under `/tmp`, and a setgid folder's on Linux), and the process cannot `fchown` the temp file to match;
 - copying one of the target's extended attributes or ACLs onto the temp file fails (for example a kernel-managed attribute such as `security.selinux` or `trusted.*` that an unprivileged process may not set, or a filesystem that does not support the attribute). This check runs after the temp file has been written: the temp file is removed, `target` is untouched, and the `Error.message` names the attribute.
 
 `not_atomic` is never returned when the target does not exist; a new file in an unwritable directory is `permission`. The caller then asks the user, at save time, whether to write in place (not crash-safe) with [write_in_place](#function-write_in_place) or to cancel. This function never falls back by itself.
