@@ -20,7 +20,6 @@ Plain typing keys (letters, digits, Shift with them) and Esc cannot be bound. Ct
 
 | Key | Command |
 |---|---|
-| `Ctrl+N` | New |
 | `Ctrl+S` | Save |
 | `Ctrl+Q` | Exit |
 | `Ctrl+T` | Suspend |

@@ -42,11 +42,10 @@ Bindings decided after the request:
 | Ctrl+G | GotoLine |
 | Ctrl+T | Suspend: stops mod as a shell job, like Ctrl+Z in a shell; `fg` brings it back. Ctrl+Z stays Undo. |
 | Ctrl+K | CutToLineEnd |
-| Ctrl+N | New (issue 27): an empty untitled document |
 | F1 | ShowHelp: the help screen |
 | F10 | ShowMenu, as Esc and Alt+X |
 
-Commands with no default key: SaveAs, CloseDocument, ClearHistory, TrimHistory, TogglePersistHistory, UndoHistory, NextBranch, PrevBranch, UserSettings, KeyBindings, Colors, the View toggles, About and the six `OpenMenu…` commands (bindable for anyone whose terminal passes Alt) (the RecentSetting commands can never have keys). Save As and UndoHistory (Edit > Undo History…) are menu-only by decision; the others have no key because none was specified.
+Commands with no default key: New, SaveAs, CloseDocument, ClearHistory, TrimHistory, TogglePersistHistory, UndoHistory, NextBranch, PrevBranch, UserSettings, KeyBindings, Colors, the View toggles, About and the six `OpenMenu…` commands (bindable for anyone whose terminal passes Alt) (the RecentSetting commands can never have keys). Save As, New (File > New, Esc F N; Ctrl+N was its key briefly and was removed by decision) and UndoHistory (Edit > Undo History…) are menu-only by decision; the others have no key because none was specified.
 
 Conventional bindings with no conflict: arrows, Home/End (with Shift: select), PageUp/PageDown (with Shift: select), Shift+Ctrl+Home/End, Enter, Tab (InsertTab: inserts a tab character), Backspace and Delete, and Ctrl+Backspace / Ctrl+Delete for DeleteWordBack / DeleteWordForward (the word deletes [input](../ui/input.hpp.skel.md) describes). Tab inserts an indent (`InsertTab`) and Shift+Tab removes one (`Outdent`).
 
