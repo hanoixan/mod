@@ -59,11 +59,11 @@ Each style and each modifier has a **name** (camelCase, the LSP's own names wher
 | `status` | `status` | `black on-bright-white` |
 | `statusUnfocused` | `status_unfocused` | `white on-bright-black` |
 | `menu` | `menu` | `black on-bright-white` |
-| `menuSelected` | `menu_selected` | `bold black on-bright-blue` |
+| `menuSelected` | `menu_selected` | `black on-bright-blue` |
 | `error` | `error` | `bold bright-white on-red` |
 | `historyReadOnly` | `history_read_only` | `dim` |
 | `overflowMarker` | `overflow_marker` | `black on-bright-white` |
-| `listSelected` | `list_selected` | `bold black on-bright-blue` |
+| `listSelected` | `list_selected` | `black on-bright-blue` |
 | `listSelectedUnfocused` | `list_selected_unfocused` | `reverse` |
 | `page` | `page` | `plain` |
 | `historyInserted` | `history_inserted` | `black on-green` |
@@ -95,7 +95,7 @@ Modifiers are applied on top of the style's look in this order, each adding its 
 | `page` | `plain` | `plain` | `black on-bright-white` |
 | `event`, `function`, `method`, `markdownLinkUrl` | `bright-blue` | `bright-blue` | `blue` |
 | `markdownLinkText` | `underline bright-blue` | `underline bright-blue` | `underline blue` |
-| `menuSelected`, `listSelected` | `bold black on-bright-blue` | `bold black on-bright-blue` | `bold bright-white on-blue` |
+| `menuSelected`, `listSelected` | `black on-bright-blue` | `black on-bright-blue` | `bright-white on-blue` |
 
 `page` is the background the text area is drawn on: EditorView and the help viewer lay each of their looks over it with `on_page` (its colors fill in a look's default colors, and its reverse inverts the look, so a selection still shows). The overflow marker is not laid over it, so in paper it stands out as the terminal's own colors. In vt100 mode the page is plain whatever the darkness.
 

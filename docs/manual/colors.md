@@ -117,11 +117,11 @@ The editor shows a modifier's sample as a variable with the modifier on.
 | `status` | The status line of the view you are in, and the prompt bar (the text you type in it is drawn as `text`) | `black on-bright-white` |
 | `statusUnfocused` | The status lines of the other split views | `white on-bright-black` |
 | `menu` | The menu bar and open menus | `black on-bright-white` |
-| `menuSelected` | The selected menu item | `bold black on-bright-blue` |
+| `menuSelected` | The selected menu item | `black on-bright-blue` |
 | `error` | Error messages | `bold bright-white on-red` |
 | `historyReadOnly` | The read-only text in the Undo History pane | `dim` |
 | `overflowMarker` | The marks at the edge of a line that runs off the screen, in the view you are in (another split view's take `statusUnfocused`) | `black on-bright-white` |
-| `listSelected` | The selected row of the folder tree, the Undo History pane and the other panels and dialogs, and the focused button, while they have the keys | `bold black on-bright-blue` |
+| `listSelected` | The selected row of the folder tree, the Undo History pane and the other panels and dialogs, and the focused button, while they have the keys | `black on-bright-blue` |
 | `listSelectedUnfocused` | ...and while it has not | `reverse` |
 | `page` | The background the text is drawn on, in the editor and the help | `plain` |
 | `historyInserted` | In the Undo History preview, the text the selected step inserted | `black on-green` |
@@ -143,7 +143,7 @@ The `darkness` [setting](settings.md) changes the defaults of the page, and of t
 | `page` | `plain` | `plain` | `black on-bright-white` |
 | `event`, `function`, `method`, `markdownLinkUrl` | `bright-blue` | `bright-blue` | `blue` |
 | `markdownLinkText` | `underline bright-blue` | `underline bright-blue` | `underline blue` |
-| `menuSelected`, `listSelected` | `bold black on-bright-blue` | `bold black on-bright-blue` | `bold bright-white on-blue` |
+| `menuSelected`, `listSelected` | `black on-bright-blue` | `black on-bright-blue` | `bright-white on-blue` |
 
 The bars are the same in every look: the status line of the view you are in, the menu bar and the overflow markers are black on bright white, and the other split views' status lines are white on dark grey. Paper turns the text area into a light page.
 

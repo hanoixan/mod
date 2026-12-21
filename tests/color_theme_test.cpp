@@ -141,7 +141,7 @@ TEST_CASE("the default theme gives the spec's defaults") {
     CHECK(t.attr(Style::md_heading1) == Attr{cyan + bright, kDefaultColor, kBold});
     CHECK(t.attr(Style::md_link_url) == Attr{blue + bright, kDefaultColor, 0});
     CHECK(t.attr(Style::lsp_comment) == Attr{kDefaultColor, kDefaultColor, kDim | kItalic});
-    CHECK(t.attr(Style::menu_selected) == Attr{black, blue + bright, kBold});
+    CHECK(t.attr(Style::menu_selected) == Attr{black, blue + bright, 0});
     CHECK(t.attr(Style::search_match) == Attr{black, yellow, 0});
     CHECK(t.attr(Style::lsp_variable, kModReadonly).fg == cyan + bright);
     CHECK(t.attr(Style::lsp_function, kModReadonly).fg == blue + bright);
@@ -155,9 +155,9 @@ TEST_CASE("the default theme is exactly the old fixed table, apart from the new 
         const Style s = static_cast<Style>(i);
         CAPTURE(i);
         if (s == Style::history_inserted || s == Style::history_removed || (s >= Style::merge_banner && s <= Style::merge_both_deletion)) continue;  // new since the fixed table
-        // Dark blue on a dark screen became bright blue.
+        // Dark blue on a dark screen became bright blue; the selected item and row lost their bold.
         if (s == Style::lsp_event || s == Style::lsp_function || s == Style::lsp_method || s == Style::md_link_text || s == Style::md_link_url ||
-            s == Style::menu_selected)
+            s == Style::menu_selected || s == Style::list_selected)
             continue;
         for (int m : {0, 1, 2, 4, 8, 16, 31}) CHECK(t.attr(s, static_cast<std::uint8_t>(m)) == legacy_attr(s, static_cast<std::uint8_t>(m)));
     }
@@ -337,13 +337,13 @@ TEST_CASE("defaults use no dark blue on a dark screen; paper keeps the plain blu
         CHECK(t.spec_of("function") == "bright-blue");
         CHECK(t.spec_of("method") == "bright-blue");
         CHECK(t.spec_of("event") == "bright-blue");
-        CHECK(t.spec_of("menuSelected") == "bold black on-bright-blue");
+        CHECK(t.spec_of("menuSelected") == "black on-bright-blue");
     }
     t.set_darkness(Darkness::paper);
     CHECK(t.spec_of("markdownLinkText") == "underline blue");
     CHECK(t.spec_of("markdownLinkUrl") == "blue");
     CHECK(t.spec_of("function") == "blue");
-    CHECK(t.spec_of("menuSelected") == "bold bright-white on-blue");
+    CHECK(t.spec_of("menuSelected") == "bright-white on-blue");
     CHECK(t.is_default("function"));
 }
 

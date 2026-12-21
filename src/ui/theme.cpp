@@ -65,11 +65,11 @@ constexpr ColorEntry kEntries[] = {
     {"status", status, 0, "black on-bright-white", "Interface"},
     {"statusUnfocused", status_unfocused, 0, "white on-bright-black", "Interface"},
     {"menu", menu, 0, "black on-bright-white", "Interface"},
-    {"menuSelected", menu_selected, 0, "bold black on-bright-blue", "Interface"},
+    {"menuSelected", menu_selected, 0, "black on-bright-blue", "Interface"},
     {"error", error, 0, "bold bright-white on-red", "Interface"},
     {"historyReadOnly", history_read_only, 0, "dim", "Interface"},
     {"overflowMarker", overflow_marker, 0, "black on-bright-white", "Interface"},
-    {"listSelected", list_selected, 0, "bold black on-bright-blue", "Interface"},
+    {"listSelected", list_selected, 0, "black on-bright-blue", "Interface"},
     {"listSelectedUnfocused", list_selected_unfocused, 0, "reverse", "Interface"},
     {"page", page, 0, "plain", "Interface"},
     {"historyInserted", history_inserted, 0, "black on-green", "Interface"},
@@ -121,7 +121,7 @@ std::string_view default_spec(const ColorEntry& e, Darkness d) {
         if (e.name == "event" || e.name == "function" || e.name == "method") return "blue";
         if (e.name == "markdownLinkText") return "underline blue";
         if (e.name == "markdownLinkUrl") return "blue";
-        if (e.name == "menuSelected" || e.name == "listSelected") return "bold bright-white on-blue";
+        if (e.name == "menuSelected" || e.name == "listSelected") return "bright-white on-blue";
     }
     return e.default_spec;
 }
