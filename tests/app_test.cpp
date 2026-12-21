@@ -831,7 +831,7 @@ TEST_CASE("Ctrl+Shift+A and Edit > Select All select the whole document, or the 
     check_steps(run);
 }
 
-TEST_CASE("File > New (Ctrl+N) opens an empty untitled document; an empty untitled one already shown stays") {
+TEST_CASE("File > New opens an empty untitled document; an empty untitled one already shown stays; Ctrl+N is not bound") {
     auto title = [](std::string want) {
         return [want](const VtScreen& s) { return !s.titles().empty() && s.titles().back() == want; };
     };
@@ -842,15 +842,21 @@ TEST_CASE("File > New (Ctrl+N) opens an empty untitled document; an empty untitl
     };
     const auto run = run_app("file-new", {File{"a.txt", "alpha\n"}},
                              {{"at start", "", title("mod:a.txt")},
-                              {"Ctrl+N", "\x0e", title("mod:[untitled]")},
+                              {"Ctrl+N does nothing", "\x0e", nullptr},
+                              pause("nothing opened", 300),
+                              {"still a.txt", "", title("mod:a.txt")},
+                              {"File > New", "\x1bxfn", title("mod:[untitled]")},
                               {"Documents lists a.txt and one untitled", "\x1bxd",
                                [&](const VtScreen& s) { return s.contains("a.txt") && untitled_rows(s) == 2; }},
                               {"close the menu", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
-                              {"Ctrl+N again keeps the empty one", "\x0e\x1bxd",
-                               [&](const VtScreen& s) { return untitled_rows(s) == 2; }},
+                              {"File > New again", "\x1bxfn", nullptr},
+                              pause("the item runs when its flash ends", 300),
+                              {"it kept the empty one", "\x1bxd", [&](const VtScreen& s) { return untitled_rows(s) == 2; }},
                               {"close the menu again", "\x1b", [](const VtScreen& s) { return !s.contains("Options"); }},
                               {"View > Split shows the untitled buffer twice", "\x1bxvp", [&](const VtScreen& s) { return untitled_rows(s) == 2; }},
-                              {"Ctrl+N keeps it in both views: typing marks both", "\x0ex", [](const VtScreen& s) {
+                              {"File > New in a split", "\x1bxfn", nullptr},
+                              pause("its flash ends", 300),
+                              {"it kept the buffer in both views: typing marks both", "x", [](const VtScreen& s) {
                                    int marked = 0;
                                    for (int r = 0; r < s.rows(); ++r) marked += s.row(r).find("[untitled] *") != std::string::npos;
                                    return marked == 2;

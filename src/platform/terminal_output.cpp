@@ -56,7 +56,10 @@ public:
         if (a.flags & kUnderline) out += ";4";
         if (a.flags & kReverse) out += ";7";
         if (a.flags & kStrike) out += ";9";
-        if (a.fg != kDefaultColor) out += std::format(";{}", a.fg < 8 ? 30 + a.fg : 90 + (a.fg - 8));
+        // Many terminals draw bold text in the bright color, and bright black is gray: bold
+        // black goes as the 256-color cube's black, which none of them brightens.
+        if (a.fg == 0 && (a.flags & kBold)) out += ";38;5;16";
+        else if (a.fg != kDefaultColor) out += std::format(";{}", a.fg < 8 ? 30 + a.fg : 90 + (a.fg - 8));
         if (a.bg != kDefaultColor) out += std::format(";{}", a.bg < 8 ? 40 + a.bg : 100 + (a.bg - 8));
         out += 'm';
     }

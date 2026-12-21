@@ -12,12 +12,13 @@ With the [mouse](editing.md#the-mouse) on, click an entry to select it and doubl
 | Key | Action |
 |---|---|
 | Tab, Shift+Tab | Move between the parts of the dialog |
-| Up, Down, PageUp, PageDown, Home, End | Move in the list; choosing a file puts its name in the File field |
+| Shift+Up, Shift+Down, Shift+Left, Shift+Right | Move to the part of the dialog in that direction: the toolbar, the headers, the list, the File field and the buttons are the rows, top to bottom |
+| Up, Down, PageUp, PageDown, Home, End | Move in the list; choosing a file puts its name in the File field. Coming to the list selects the file named in the File field, else the name typing found, else the first entry |
 | Enter | In the list: open a folder, or choose the file. On a button or header: press it |
 | Backspace | In the list: go to the folder above |
 | Letters | Type into the File field (from the list too): see below |
 | Right | At the end of the File field: take the suggested name |
-| Shift+Up, Shift+Down | In the list: the previous and next name containing the File field's text |
+| F3, Shift+F3 | In the list: the next and previous name containing what you typed in the File field |
 | Esc | Cancel (or leave the folder-name or filter field you are typing in) |
 
 **Typing looks the name up.** As you type in the File field, the list selects the first name that starts with what you typed, or if none does, the first that contains it, ignoring case. The field keeps exactly what you typed, and shows the rest of the found name after it in lighter characters (or, when the name only contains your text, `→` and the whole name); Right takes it. Text with a `/` (or on Windows a `\`) in it is a path and is not looked up.

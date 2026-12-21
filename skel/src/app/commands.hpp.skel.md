@@ -17,7 +17,7 @@ The closed set of user-level commands. Keys (through [Keymap](./keymap.hpp.skel.
 
 `enum class CommandId`. The values are:
 
-- **Files:** `New` (File > New, Ctrl+N: an empty untitled document, or the shown one when it already is an empty, untouched untitled buffer), `Open` (a new document, or a switch to one already open), `Save`, `SaveAs`, `CloseDocument` (File > Close), `Reload` (File > Reload: the document from its file again, asking first if it has unsaved changes), `Suspend` (stops mod as a shell job), `ClearHistory`, `TrimHistory`, `Exit`. `ClearHistory` and `TrimHistory` have no menu item: they are run from the Undo History pane (C and P), and can be given keys in the Key Bindings editor.
+- **Files:** `New` (File > New, no default key: an empty untitled document, or the shown one when it already is an empty, untouched untitled buffer), `Open` (a new document, or a switch to one already open), `Save`, `SaveAs`, `CloseDocument` (File > Close), `Reload` (File > Reload: the document from its file again, asking first if it has unsaved changes), `Suspend` (stops mod as a shell job), `ClearHistory`, `TrimHistory`, `Exit`. `ClearHistory` and `TrimHistory` have no menu item: they are run from the Undo History pane (C and P), and can be given keys in the Key Bindings editor.
 - **History:** `Undo`, `Redo`, `UndoHistory` (opens the [HistoryView](../ui/history_view.hpp.skel.md#class-historyview) panel), `NextBranch`, `PrevBranch`.
 - **Clipboard:** `Cut`, `CutToLineEnd`, `Copy`, `Paste`, `SelectAll` (the whole document; with the find bar, another prompt or the file dialog's field taking keys, App gives it to that field's `select_all` instead).
 - **Search and navigation:** `Find`, `FindNext`, `FindPrev`, `GotoLine`.

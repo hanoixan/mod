@@ -50,6 +50,7 @@ Defines one test executable per `*_test.cpp`, linked against an internal `mod_co
 - **Depends on:** [markdown_render_test](./markdown_render_test.cpp.skel.md)
 - **Depends on:** [help_viewer_test](./help_viewer_test.cpp.skel.md)
 - **Depends on:** [confirm_bar_test](./confirm_bar_test.cpp.skel.md)
+- **Depends on:** [prompt_test](./prompt_test.cpp.skel.md)
 - **Depends on:** [file_listing_test](./file_listing_test.cpp.skel.md)
 - **Depends on:** [text_field_test](./text_field_test.cpp.skel.md)
 - **Depends on:** [file_dialog_test](./file_dialog_test.cpp.skel.md)

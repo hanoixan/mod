@@ -51,6 +51,7 @@ set(MOD_TESTS
   markdown_render_test
   help_viewer_test
   confirm_bar_test
+  prompt_test
   file_listing_test
   text_field_test
   file_dialog_test

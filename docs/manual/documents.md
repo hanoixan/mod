@@ -3,7 +3,7 @@
 mod can have several files open, one shown at a time.
 
 - Every path on the command line opens as a document; the first is shown.
-- File > New (Ctrl+N) opens a new, empty, untitled document; Save names it. If the shown document is already an empty, untitled buffer that you have not typed in, it stays shown instead of a second one opening.
+- File > New (Esc F N) opens a new, empty, untitled document; Save names it. If the shown document is already an empty, untitled buffer that you have not typed in, it stays shown instead of a second one opening.
 - File > Open… opens a file, chosen in the [file dialog](file-dialog.md), as a new document. A file that is already open is shown instead. An empty, untitled buffer that you have not typed in is replaced by the file.
 - The Documents menu (Esc D) lists the open documents in the order you opened them, numbered 1 to 9, with a check on the shown one and `*` after any with unsaved changes. Choose one, or press its number, to show it.
 - File > Close closes the shown document, asking first if it has unsaved changes, and shows the one you were looking at before it. Closing the last one leaves an empty, untitled buffer.

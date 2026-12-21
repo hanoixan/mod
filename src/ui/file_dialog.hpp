@@ -76,6 +76,13 @@ private:
     void search_field(int list_rows);
     void jump_to_match(bool forward, bool from_current, int list_rows);
     void move_focus(int delta);
+    FileDialogResult handle_key_here(const KeyEvent& key, int list_rows);
+    // Shift+arrows: the focus moves to the next part in that direction (see kGrid).
+    bool move_focus_by_arrow(Key arrow);
+    // The focus has just come to the list: the entry named by the File field's text, else the
+    // one already selected (by typing or the arrows), else the first; a file's name then goes
+    // into the File field.
+    void enter_list(int list_rows);
     FileDialogResult submit(const std::string& name);
     FileDialogResult activate(FocusZone zone);
     void leave_edit_modes();
@@ -112,6 +119,9 @@ private:
     std::optional<TextField> folder_field_;
     std::string error_;
     std::string match_name_;   // the entry search_field found, until the selection moves
+    std::string typed_;        // the File field's text as last typed: what F3 looks for
+    int nav_x_ = 0;            // for Shift+Up/Down from a part as wide as the dialog: the column it was entered from
+    FocusZone nav_zone_ = FocusZone::up;  // the part the last Shift+Up/Down came to, for which nav_x_ holds
     bool match_prefix_ = false;  // its name starts with the field's text
 };
 

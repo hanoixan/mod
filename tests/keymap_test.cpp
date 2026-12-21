@@ -257,3 +257,9 @@ TEST_CASE("Ctrl+Shift+A is Select All; Ctrl+A stays Move Line Start") {
     CHECK(Keymap::parse_key("Ctrl+Shift+A") == ctrl_shift_a);
     CHECK_FALSE(command_edits(C::SelectAll));  // it works in view mode too
 }
+
+TEST_CASE("File > New has no default key: Ctrl+N is not bound") {
+    Keymap km;
+    CHECK_FALSE(km.lookup(ctrl('n')).has_value());
+    CHECK(km.binding_label(C::New).empty());
+}

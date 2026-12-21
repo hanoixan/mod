@@ -136,7 +136,7 @@ TEST_CASE("PageDown from no selection, and scrolling keeps the selection visible
 
 TEST_CASE("Enter enters a folder, Backspace goes up, Enter on a file chooses it") {
     Fixture f("enter");
-    f.press(Key::Down);  // docs
+    REQUIRE(f.dlg.selected() == 0);  // docs: the list starts on its first entry
     f.press(Key::Enter);
     CHECK(f.dlg.current_dir() == f.dir / "docs");
     CHECK(f.dlg.selected() == -1);
@@ -152,9 +152,8 @@ TEST_CASE("Enter enters a folder, Backspace goes up, Enter on a file chooses it"
     CHECK(r.path == f.dir / "a.txt");
 }
 
-TEST_CASE("Enter with nothing selected submits the File field, if any") {
+TEST_CASE("Enter in the File field submits its text, if any") {
     Fixture f("field");
-    CHECK(f.press(Key::Enter).kind == FileDialogResult::Kind::pending);
     f.focus(FocusZone::filename);
     f.type("new.txt");
     const auto r = f.press(Key::Enter);
@@ -221,8 +220,7 @@ TEST_CASE("Home goes to the home folder, and a typed ~ is it, on every system") 
     Fixture f("home");
     const test::EnvVar home("HOME", f.dir.string());
     const test::EnvVar profile("USERPROFILE", display_path(f.dir));  // Windows' home
-    f.press(Key::Down);
-    f.press(Key::Enter);  // into docs
+    f.press(Key::Enter);  // into docs, the list's first entry
     REQUIRE(f.dlg.current_dir() == f.dir / "docs");
     f.focus(FocusZone::home);
     f.press(Key::Enter);
@@ -352,20 +350,159 @@ TEST_CASE("a typed folder name and Enter goes into it and empties the field") {
     CHECK(f.dlg.filename().empty());
 }
 
-TEST_CASE("typing in the list goes to the File field; Shift+Up and Shift+Down step through the names containing it") {
+TEST_CASE("typing in the list goes to the File field; F3 and Shift+F3 step through the names containing what was typed") {
     Fixture f("listtype");
     f.type("t");
     CHECK(f.dlg.focus() == FocusZone::filename);
     CHECK(f.dlg.filename() == "t");
     CHECK(f.name_at(f.dlg.selected()) == "a.txt");  // contains t; nothing starts with it
     f.focus(FocusZone::list);
-    f.press(Key::Down, kShift);
-    CHECK(f.name_at(f.dlg.selected()) == "c.txt");
-    CHECK(f.dlg.filename() == "t");  // stepping keeps the text
-    f.press(Key::Down, kShift);
+    CHECK(f.name_at(f.dlg.selected()) == "a.txt");  // the list starts on the typed match
+    CHECK(f.dlg.filename() == "a.txt");             // and, a file, it fills the field
+    f.press(Key::F3);
+    CHECK(f.name_at(f.dlg.selected()) == "c.txt");  // still looking for "t"
+    CHECK(f.dlg.filename() == "c.txt");
+    f.press(Key::F3);
     CHECK(f.name_at(f.dlg.selected()) == "a.txt");  // wraps
-    f.press(Key::Up, kShift);
+    f.press(Key::F3, kShift);
     CHECK(f.name_at(f.dlg.selected()) == "c.txt");
+}
+
+TEST_CASE("the focus coming to the list selects the File field's entry, else the typed match, else the first") {
+    SUBCASE("an exact name, from Shift+Tab") {
+        Fixture f("enter-exact", FileDialogMode::save, "b.md", false);
+        f.press(Key::BackTab);
+        CHECK(f.dlg.focus() == FocusZone::list);
+        CHECK(f.name_at(f.dlg.selected()) == "b.md");
+        CHECK(f.dlg.filename() == "b.md");
+    }
+    SUBCASE("no entry of that name: the first, a folder, and the field keeps its text") {
+        Fixture f("enter-first", FileDialogMode::save, "new.txt", false);
+        f.press(Key::BackTab);
+        CHECK(f.dlg.selected() == 0);
+        CHECK(f.name_at(0) == "docs");
+        CHECK(f.dlg.filename() == "new.txt");
+    }
+    SUBCASE("the first is a file: its name goes into the field") {
+        const fs::path d = fs::path(MOD_TEST_SCRATCH) / "file_dialog_test" / "enter-file";
+        fs::remove_all(d);
+        fs::create_directories(d);
+        for (const char* name : {"m.txt", "n.txt"}) std::ofstream(d / name) << name;
+        FileDialog dlg(FileDialogMode::save, d, "new.txt", false);
+        dlg.handle_key(key(Key::BackTab), 6);
+        CHECK(dlg.selected() == 0);
+        CHECK(dlg.filename() == "m.txt");
+    }
+    SUBCASE("an empty folder: nothing to select") {
+        const fs::path d = fs::path(MOD_TEST_SCRATCH) / "file_dialog_test" / "enter-empty";
+        fs::remove_all(d);
+        fs::create_directories(d);
+        FileDialog dlg(FileDialogMode::open, d, {}, false);
+        dlg.handle_key(key(Key::BackTab), 6);
+        CHECK(dlg.focus() == FocusZone::list);
+        CHECK(dlg.selected() == -1);
+    }
+}
+
+TEST_CASE("a sort keeps the selection on its entry, so coming back to the list does not pick another") {
+    Fixture f("sort-keeps", FileDialogMode::open, {}, false);
+    f.type("a");  // the lookup selects a.txt; the field keeps "a"
+    REQUIRE(f.name_at(f.dlg.selected()) == "a.txt");
+    f.focus(FocusZone::sort_name);
+    f.press(Key::Enter);  // descending: a.txt moves from third to last
+    CHECK(f.name_at(f.dlg.selected()) == "a.txt");
+    f.press(Key::Down, kShift);
+    CHECK(f.dlg.focus() == FocusZone::list);
+    CHECK(f.name_at(f.dlg.selected()) == "a.txt");
+    CHECK(f.dlg.filename() == "a.txt");
+}
+
+TEST_CASE("F3 looks for nothing in a folder entered from the File field until something is typed there") {
+    Fixture f("f3-folder", FileDialogMode::open, {}, false);
+    f.type("src");
+    f.press(Key::Enter);
+    REQUIRE(f.dlg.current_dir() == f.dir / "src");
+    std::ofstream(f.dir / "src" / "src.txt") << "x";
+    std::ofstream(f.dir / "src" / "zz.txt") << "x";
+    f.focus(FocusZone::hidden);
+    f.press(Key::Enter);  // read the folder again, hidden files now shown
+    f.focus(FocusZone::list);
+    f.press(Key::Down);
+    REQUIRE(f.name_at(f.dlg.selected()) == "zz.txt");
+    f.press(Key::F3);
+    CHECK(f.name_at(f.dlg.selected()) == "zz.txt");  // "src" is not looked for any more
+}
+
+TEST_CASE("Shift+arrows move the focus to the next part in that direction, from anywhere") {
+    Fixture f("shift-arrows", FileDialogMode::open, {}, false);
+    REQUIRE(f.dlg.focus() == FocusZone::filename);
+    f.press(Key::Up, kShift);
+    CHECK(f.dlg.focus() == FocusZone::list);
+    CHECK(f.dlg.selected() == 0);  // coming to the list selects its first entry
+    f.press(Key::Up, kShift);
+    CHECK(f.dlg.focus() == FocusZone::sort_name);
+    f.press(Key::Up, kShift);
+    CHECK(f.dlg.focus() == FocusZone::up);
+    f.press(Key::Up, kShift);
+    CHECK(f.dlg.focus() == FocusZone::up);  // the top row: nowhere further
+    f.press(Key::Left, kShift);
+    CHECK(f.dlg.focus() == FocusZone::up);  // the row's first: nowhere further
+    f.press(Key::Right, kShift);
+    CHECK(f.dlg.focus() == FocusZone::home);
+    f.press(Key::Down, kShift);
+    CHECK(f.dlg.focus() == FocusZone::sort_name);
+    f.press(Key::Down, kShift);
+    CHECK(f.dlg.focus() == FocusZone::list);
+    f.press(Key::Down, kShift);
+    CHECK(f.dlg.focus() == FocusZone::filename);
+    f.press(Key::Down, kShift);
+    CHECK(f.dlg.focus() == FocusZone::submit);
+    f.press(Key::Right, kShift);
+    CHECK(f.dlg.focus() == FocusZone::cancel);
+    f.press(Key::Right, kShift);
+    CHECK(f.dlg.focus() == FocusZone::cancel);
+    f.press(Key::Down, kShift);
+    CHECK(f.dlg.focus() == FocusZone::cancel);  // the bottom row
+    SUBCASE("across: the nearest part of the next row, kept through the list and the File field") {
+        for (int i = 0; i < 4; ++i) f.press(Key::Up, kShift);
+        CHECK(f.dlg.focus() == FocusZone::up);  // [Cancel] → File → list → Name (nearest across) → [Up]
+        f.focus(FocusZone::hidden);
+        f.press(Key::Down, kShift);
+        CHECK(f.dlg.focus() == FocusZone::sort_modified);
+        f.press(Key::Left, kShift);
+        CHECK(f.dlg.focus() == FocusZone::sort_size);
+        f.press(Key::Up, kShift);
+        CHECK(f.dlg.focus() == FocusZone::hidden);
+        f.press(Key::Down, kShift);
+        f.press(Key::Down, kShift);
+        f.press(Key::Up, kShift);
+        CHECK(f.dlg.focus() == FocusZone::sort_modified);  // back up from the list to where it came from
+    }
+    SUBCASE("the list reached by Tab, not by Shift+Down, goes up to the headers' first") {
+        f.focus(FocusZone::hidden);
+        f.press(Key::Down, kShift);
+        f.press(Key::Down, kShift);
+        REQUIRE(f.dlg.focus() == FocusZone::list);
+        f.press(Key::Tab);
+        f.focus(FocusZone::list);  // round by Tab
+        f.press(Key::Up, kShift);
+        CHECK(f.dlg.focus() == FocusZone::sort_name);
+    }
+    SUBCASE("out of the filter field being typed in") {
+        f.focus(FocusZone::filter);
+        f.press(Key::Enter);
+        REQUIRE(f.dlg.editing_filter());
+        f.press(Key::Down, kShift);
+        CHECK_FALSE(f.dlg.editing_filter());
+        CHECK(f.dlg.focus() == FocusZone::sort_modified);
+    }
+    SUBCASE("the File field's text is not changed by Shift+Left and Shift+Right") {
+        f.focus(FocusZone::filename);
+        f.type("x");
+        f.press(Key::Right, kShift);
+        CHECK(f.dlg.focus() == FocusZone::filename);  // alone in its row
+        CHECK(f.dlg.filename() == "x");
+    }
 }
 
 TEST_CASE("the completion is drawn lighter after the typed text") {
@@ -385,8 +522,7 @@ TEST_CASE("the completion is drawn lighter after the typed text") {
 
 TEST_CASE("clicking a part of the path goes to that folder") {
     Fixture f("crumbs");
-    f.press(Key::Down);
-    f.press(Key::Enter);  // into docs
+    f.press(Key::Enter);  // into docs, the list's first entry
     REQUIRE(f.dlg.current_dir() == f.dir / "docs");
     NullTerminal term;
     Screen screen{term};
@@ -484,8 +620,7 @@ TEST_CASE("the filter: Enter applies it, a blank keeps the old one, Escape and T
 
 TEST_CASE("a vanished directory shows the error row and an empty list; Up still works") {
     Fixture g("unreadable");
-    g.press(Key::Down);
-    g.press(Key::Enter);  // into docs
+    g.press(Key::Enter);  // into docs, the list's first entry
     fs::remove_all(g.dir / "docs");
     g.focus(FocusZone::hidden);
     g.press(Key::Enter);  // the refresh reports it
@@ -512,8 +647,7 @@ TEST_CASE("render draws the layout") {
     Screen screen{term};
     screen.resize({14, 140});
     f.press(Key::Down);
-    f.press(Key::Down);
-    f.press(Key::Down);  // a.txt selected
+    f.press(Key::Down);  // from docs, the first: a.txt selected
     f.dlg.render(screen, Rect{0, 0, 14, 140});
     CHECK(row_text(screen, 0).rfind("── Save As ─", 0) == 0);
 #if defined(__CYGWIN__)
@@ -543,8 +677,7 @@ TEST_CASE("render draws the layout") {
 
 TEST_CASE("the error replaces the last list row; a one-row body and narrow widths do not break") {
     Fixture g("errorrow");
-    g.press(Key::Down);
-    g.press(Key::Enter);
+    g.press(Key::Enter);  // into docs, the list's first entry
     fs::remove_all(g.dir / "docs");
     g.focus(FocusZone::hidden);
     g.press(Key::Enter);

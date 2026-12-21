@@ -538,3 +538,23 @@ TEST_CASE("the choice settings read back as their own types") {
     CHECK(s.read_only_copy() == ReadOnlyCopy::visible_text);
     CHECK(s.terminal_mode() == TerminalMode::vt100);
 }
+
+// On macOS (and BSD) a new file takes its folder's group, not the user's: under /tmp it is
+// wheel. Replacing such a file changes neither its owner nor its group, so it is atomic.
+TEST_CASE("write_atomically replaces a file whose group is its folder's, not the user's (macOS /tmp)") {
+    const fs::path dir = fs::path("/tmp") / ("mod-group-test-" + std::to_string(::getpid()));
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    if (!fs::create_directories(dir, ec)) return;  // no /tmp here
+    const fs::path file = dir / "notes.txt";
+    auto text = [](std::string s) {
+        return [s](const ByteSink& sink) { return sink(std::as_bytes(std::span(s.data(), s.size()))); };
+    };
+    REQUIRE(write_atomically(file, text("one\n")).has_value());
+    const auto second = write_atomically(file, text("two\n"), file);  // as a save does: metadata from the file
+    CHECK(second.has_value());
+    std::ifstream in(file);
+    const std::string got((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(got == "two\n");
+    fs::remove_all(dir, ec);
+}

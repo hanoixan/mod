@@ -61,6 +61,17 @@ TEST_CASE("xterm: the sequences of earlier versions, byte for byte, with the kit
     CHECK(sgr(x, Attr{9, 12, 0}) == "\x1b[0;91;104m");
 }
 
+TEST_CASE("xterm: bold black is 256-color black, which no terminal brightens for bold; other bold colors stay") {
+    const TerminalOutput& x = output_for(TerminalMode::xterm);
+    // Many terminals draw bold in the bright color, and bright black is gray.
+    CHECK(sgr(x, Attr{0, 12, kBold}) == "\x1b[0;1;38;5;16;104m");
+    CHECK(sgr(x, Attr{0, 12, 0}) == "\x1b[0;30;104m");
+    CHECK(sgr(x, Attr{1, kDefaultColor, kBold}) == "\x1b[0;1;31m");
+    CHECK(sgr(x, Attr{8, kDefaultColor, kBold}) == "\x1b[0;1;90m");
+    // A black background is not brightened by bold.
+    CHECK(sgr(x, Attr{7, 0, kBold}) == "\x1b[0;1;37;40m");
+}
+
 TEST_CASE("xterm with the mouse: its reports asked for on entering and turned off on leaving") {
     const TerminalOutput& m = output_for(TerminalMode::xterm, true);
     const TerminalOutput& x = output_for(TerminalMode::xterm);
@@ -340,6 +351,41 @@ TEST_CASE("vt100: a Screen sends box lines in the line-drawing set and draws '‚Ä
 
 // Issue 28: a terminal that draws üìÅ one column wide, where mod counts two, must still end up
 // with what mod meant: the row while it is shown, and the text that replaces it afterwards.
+TEST_CASE("a terminal that draws a character with VS16 wider than mod counts it still shows the rest of the row where it was drawn") {
+    for (const bool full : {true, false}) {
+        CAPTURE(full);
+        RecordingTerminal term;
+        Screen screen(term);
+        screen.resize({2, 20});
+        mod::testing::VtScreen vt(2, 20);
+        vt.set_vs16_wide(true);
+        auto frame = [&] {
+            term.written.clear();
+            REQUIRE(screen.flush());
+            vt.feed(term.written);
+        };
+        if (!full) {
+            screen.print(0, 0, 20, "start", Attr{});
+            frame();
+        }
+        // U+2764 is one column to mod, and VS16 joins it; the terminal draws the pair two wide.
+        screen.print(0, 0, 20, std::string(20, ' '), Attr{});
+        screen.print(0, 0, 20, "a\u2764\uFE0Fbc e\u0301f", Attr{});
+        frame();
+        CHECK(vt.cell(0, 0) == "a");
+        CHECK(vt.cell(0, 2) == "b");  // where mod drew it, over the glyph's second column
+        CHECK(vt.cell(0, 3) == "c");
+        CHECK(vt.cell(0, 5) == "e\u0301");  // a combining mark: one column either way
+        CHECK(vt.cell(0, 6) == "f");
+        // Only the VS16 cell changes (a selection on it): the terminal draws it over the next
+        // column again, so that column is drawn again after it.
+        screen.print(0, 1, 3, "\u2764\uFE0F", Attr{1, 2, 0});
+        frame();
+        CHECK(vt.cell(0, 2) == "b");
+        CHECK(vt.cell(0, 3) == "c");
+    }
+}
+
 TEST_CASE("a terminal that counts a wide character as one column still shows each frame as drawn") {
     for (const bool narrow : {false, true}) {
         CAPTURE(narrow);

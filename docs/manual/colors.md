@@ -31,7 +31,7 @@ A color spec is a few words separated by spaces, in any order and any case:
 
 For example `bold bright-yellow`, `italic dim`, or `black on-yellow`. When a spec names two text colors, the later one wins.
 
-mod uses only the 16 standard terminal colors, so your terminal's own palette decides the actual shades. A dark theme and a light theme both stay readable, and changing your terminal's palette changes mod's colors with it. Some terminals do not draw every attribute; `italic` and `strike` are the ones most often missing.
+mod uses the 16 standard terminal colors (with one exception, below), so your terminal's own palette decides the actual shades. A dark theme and a light theme both stay readable, and changing your terminal's palette changes mod's colors with it. Some terminals do not draw every attribute; `italic` and `strike` are the ones most often missing. Many terminals draw `bold` text in the bright version of its color; for `bold black`, which would turn gray, mod sends the 256-color palette's pure black (color 16) instead, so it stays black.
 
 ## Text
 
@@ -114,7 +114,7 @@ The editor shows a modifier's sample as a variable with the modifier on.
 | `selection` | The selection, over the text's own look | `reverse` |
 | `gutter` | Line numbers | `dim` |
 | `gutterCurrent` | The current line's number, and headings in panels | `bold` |
-| `status` | The status line of the view you are in | `black on-bright-white` |
+| `status` | The status line of the view you are in, and the prompt bar (the text you type in it is drawn as `text`) | `black on-bright-white` |
 | `statusUnfocused` | The status lines of the other split views | `white on-bright-black` |
 | `menu` | The menu bar and open menus | `black on-bright-white` |
 | `menuSelected` | The selected menu item | `bold black on-bright-blue` |
