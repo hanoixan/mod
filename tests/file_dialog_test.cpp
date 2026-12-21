@@ -404,6 +404,35 @@ TEST_CASE("the focus coming to the list selects the File field's entry, else the
     }
 }
 
+TEST_CASE("a sort keeps the selection on its entry, so coming back to the list does not pick another") {
+    Fixture f("sort-keeps", FileDialogMode::open, {}, false);
+    f.type("a");  // the lookup selects a.txt; the field keeps "a"
+    REQUIRE(f.name_at(f.dlg.selected()) == "a.txt");
+    f.focus(FocusZone::sort_name);
+    f.press(Key::Enter);  // descending: a.txt moves from third to last
+    CHECK(f.name_at(f.dlg.selected()) == "a.txt");
+    f.press(Key::Down, kShift);
+    CHECK(f.dlg.focus() == FocusZone::list);
+    CHECK(f.name_at(f.dlg.selected()) == "a.txt");
+    CHECK(f.dlg.filename() == "a.txt");
+}
+
+TEST_CASE("F3 looks for nothing in a folder entered from the File field until something is typed there") {
+    Fixture f("f3-folder", FileDialogMode::open, {}, false);
+    f.type("src");
+    f.press(Key::Enter);
+    REQUIRE(f.dlg.current_dir() == f.dir / "src");
+    std::ofstream(f.dir / "src" / "src.txt") << "x";
+    std::ofstream(f.dir / "src" / "zz.txt") << "x";
+    f.focus(FocusZone::hidden);
+    f.press(Key::Enter);  // read the folder again, hidden files now shown
+    f.focus(FocusZone::list);
+    f.press(Key::Down);
+    REQUIRE(f.name_at(f.dlg.selected()) == "zz.txt");
+    f.press(Key::F3);
+    CHECK(f.name_at(f.dlg.selected()) == "zz.txt");  // "src" is not looked for any more
+}
+
 TEST_CASE("Shift+arrows move the focus to the next part in that direction, from anywhere") {
     Fixture f("shift-arrows", FileDialogMode::open, {}, false);
     REQUIRE(f.dlg.focus() == FocusZone::filename);
@@ -448,6 +477,16 @@ TEST_CASE("Shift+arrows move the focus to the next part in that direction, from 
         f.press(Key::Down, kShift);
         f.press(Key::Up, kShift);
         CHECK(f.dlg.focus() == FocusZone::sort_modified);  // back up from the list to where it came from
+    }
+    SUBCASE("the list reached by Tab, not by Shift+Down, goes up to the headers' first") {
+        f.focus(FocusZone::hidden);
+        f.press(Key::Down, kShift);
+        f.press(Key::Down, kShift);
+        REQUIRE(f.dlg.focus() == FocusZone::list);
+        f.press(Key::Tab);
+        f.focus(FocusZone::list);  // round by Tab
+        f.press(Key::Up, kShift);
+        CHECK(f.dlg.focus() == FocusZone::sort_name);
     }
     SUBCASE("out of the filter field being typed in") {
         f.focus(FocusZone::filter);

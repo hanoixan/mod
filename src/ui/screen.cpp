@@ -172,9 +172,11 @@ Status Screen::flush() {
     int at_row = -1;
     int at_col = -1;
     for (int r = 0; r < rows_; ++r) {
+        bool after_many = false;  // the cell before was several code points, maybe drawn over this one
         for (int c = 0; c < cols_; ++c) {
             const Cell& b = back_[index(r, c)];
-            if (!full && b == front_[index(r, c)]) continue;
+            if (!full && !after_many && b == front_[index(r, c)]) continue;
+            after_many = false;
             if (b.width == 0) continue;  // drawn with the wide cell before it
             if (at_row != r || at_col != c) output_->append_move(out_, r, c);
             if (!current || !(*current == b.attr)) {
@@ -194,7 +196,8 @@ Status Screen::flush() {
             at_row = r;
             // A cell of several code points (a character with VS16, a combining mark, a ZWJ) can
             // be drawn wider than we count it too, so the next cell is placed again after it.
-            at_col = b.width == 2 || code_points(b) > 1 ? -1 : c + b.width;
+            after_many = code_points(b) > 1;
+            at_col = b.width == 2 || after_many ? -1 : c + b.width;
         }
     }
     out_ += output_->end_frame();

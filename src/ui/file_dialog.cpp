@@ -107,6 +107,7 @@ void FileDialog::refresh() {
     selected_ = -1;
     scroll_ = 0;
     match_name_.clear();
+    typed_.clear();  // another listing: F3 looks for what is typed next
     folder_field_.reset();
 }
 
@@ -203,7 +204,9 @@ bool FileDialog::move_focus_by_arrow(Key arrow) {
         }
     }
     const std::span<const GridZone> here = kGrid[row];
-    const int x = here[static_cast<std::size_t>(at)].x >= 0 ? here[static_cast<std::size_t>(at)].x : nav_x_;
+    // A part as wide as the dialog keeps the position it was entered from by Shift+Up/Down;
+    // reached any other way (Tab, a click), it counts as the left edge.
+    const int x = here[static_cast<std::size_t>(at)].x >= 0 ? here[static_cast<std::size_t>(at)].x : focus_ == nav_zone_ ? nav_x_ : 0;
     FocusZone to = focus_;
     if (arrow == Key::Left && at > 0) to = here[static_cast<std::size_t>(at - 1)].zone;
     if (arrow == Key::Right && at + 1 < static_cast<int>(here.size())) to = here[static_cast<std::size_t>(at + 1)].zone;
@@ -216,6 +219,7 @@ bool FileDialog::move_focus_by_arrow(Key arrow) {
         }
         to = kGrid[target][static_cast<std::size_t>(best)].zone;
         nav_x_ = x;
+        nav_zone_ = to;
     }
     if (to == focus_) return false;
     leave_edit_modes();
@@ -275,7 +279,13 @@ FileDialogResult FileDialog::activate(FocusZone zone) {
                 sort_col_ = col;
                 sort_asc_ = true;
             }
+            // The selection stays on the same entry, wherever the sort puts it.
+            const std::string chosen = selected_ >= 0 && selected_ < static_cast<int>(entries_.size()) ? entries_[static_cast<std::size_t>(selected_)].name : std::string();
             sort_entries(entries_, sort_col_, sort_asc_);
+            if (!chosen.empty()) {
+                for (int i = 0; i < static_cast<int>(entries_.size()); ++i)
+                    if (entries_[static_cast<std::size_t>(i)].name == chosen) selected_ = i;
+            }
             break;
         }
         case FocusZone::submit: return submit(filename_.text());
@@ -290,6 +300,8 @@ FileDialogResult FileDialog::handle_key(const KeyEvent& key, int list_rows) {
     const FocusZone before = focus_;
     FileDialogResult result = handle_key_here(key, list_rows);
     if (focus_ == FocusZone::list && before != FocusZone::list && result.kind == FileDialogResult::Kind::pending) enter_list(list_rows);
+    const bool vertical = key.mods == kShift && (key.key == Key::Up || key.key == Key::Down);
+    if (focus_ != before && !vertical) nav_zone_ = FocusZone::up;  // nav_x_ no longer holds
     return result;
 }
 
@@ -443,6 +455,7 @@ void FileDialog::handle_paste(std::string_view bytes) {
 
 FileDialogResult FileDialog::click(int row, int col, bool double_click, int list_rows) {
     filename_.deselect();
+    nav_zone_ = FocusZone::up;  // nav_x_ no longer holds
     const int n = static_cast<int>(entries_.size());
     if (row >= drawn_list_row_ && row < drawn_list_row_ + drawn_list_rows_) {
         const int idx = scroll_ + (row - drawn_list_row_);

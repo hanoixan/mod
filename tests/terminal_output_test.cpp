@@ -377,6 +377,12 @@ TEST_CASE("a terminal that draws a character with VS16 wider than mod counts it 
         CHECK(vt.cell(0, 3) == "c");
         CHECK(vt.cell(0, 5) == "e\u0301");  // a combining mark: one column either way
         CHECK(vt.cell(0, 6) == "f");
+        // Only the VS16 cell changes (a selection on it): the terminal draws it over the next
+        // column again, so that column is drawn again after it.
+        screen.print(0, 1, 3, "\u2764\uFE0F", Attr{1, 2, 0});
+        frame();
+        CHECK(vt.cell(0, 2) == "b");
+        CHECK(vt.cell(0, 3) == "c");
     }
 }
 

@@ -121,6 +121,7 @@ private:
     std::string match_name_;   // the entry search_field found, until the selection moves
     std::string typed_;        // the File field's text as last typed: what F3 looks for
     int nav_x_ = 0;            // for Shift+Up/Down from a part as wide as the dialog: the column it was entered from
+    FocusZone nav_zone_ = FocusZone::up;  // the part the last Shift+Up/Down came to, for which nav_x_ holds
     bool match_prefix_ = false;  // its name starts with the field's text
 };
 
