@@ -8,7 +8,7 @@ How mod talks to the terminal: every escape sequence mod writes comes from a **T
 
 | Mode | Output |
 |---|---|
-| `xterm` | The modern subset xterm-256color terminals share: the alternate screen (`?1049`), bracketed paste (`?2004`), cursor hiding (`?25`), synchronized output (`?2026`), autowrap control (`?7`), SGR bold, dim, italic, underline, reverse and strike, and the 16 ANSI colors (30–37, 90–97, 40–47, 100–107). mod's colors stay within those 16, so this is exactly the output of earlier versions. |
+| `xterm` | The modern subset xterm-256color terminals share: the alternate screen (`?1049`), bracketed paste (`?2004`), cursor hiding (`?25`), synchronized output (`?2026`), autowrap control (`?7`), SGR bold, dim, italic, underline, reverse and strike, and the 16 ANSI colors (30–37, 90–97, 40–47, 100–107). mod's colors stay within those 16, with one exception: **bold black** text is sent as 256-color 16 (`38;5;16`), because many terminals (xterm.js, Windows Terminal) draw bold in the bright color, and bright black is gray. Apart from that, this is exactly the output of earlier versions. |
 | `vt100` | Strict VT100: cursor positioning (`ESC[r;cH`), erase (`ESC[2J`), autowrap control (`?7`), and SGR 0, 1, 4, 5 and 7 (normal, bold, underline, blink, reverse) only. No color, no alternate screen, no bracketed paste, no cursor hiding, no synchronized output. On leaving, the screen is cleared and the cursor homed, since there is no alternate screen to return from. |
 
 The `terminal_mode` [setting](../app/settings.hpp.skel.md#function-setting_specs) chooses `auto` (the default), `vt100` or `xterm`. **Auto-detection**, in order:

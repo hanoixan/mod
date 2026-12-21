@@ -61,6 +61,17 @@ TEST_CASE("xterm: the sequences of earlier versions, byte for byte, with the kit
     CHECK(sgr(x, Attr{9, 12, 0}) == "\x1b[0;91;104m");
 }
 
+TEST_CASE("xterm: bold black is 256-color black, which no terminal brightens for bold; other bold colors stay") {
+    const TerminalOutput& x = output_for(TerminalMode::xterm);
+    // Many terminals draw bold in the bright color, and bright black is gray.
+    CHECK(sgr(x, Attr{0, 12, kBold}) == "\x1b[0;1;38;5;16;104m");
+    CHECK(sgr(x, Attr{0, 12, 0}) == "\x1b[0;30;104m");
+    CHECK(sgr(x, Attr{1, kDefaultColor, kBold}) == "\x1b[0;1;31m");
+    CHECK(sgr(x, Attr{8, kDefaultColor, kBold}) == "\x1b[0;1;90m");
+    // A black background is not brightened by bold.
+    CHECK(sgr(x, Attr{7, 0, kBold}) == "\x1b[0;1;37;40m");
+}
+
 TEST_CASE("xterm with the mouse: its reports asked for on entering and turned off on leaving") {
     const TerminalOutput& m = output_for(TerminalMode::xterm, true);
     const TerminalOutput& x = output_for(TerminalMode::xterm);
