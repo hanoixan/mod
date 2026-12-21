@@ -73,6 +73,7 @@ A double-buffered cell grid that renders to VT escape sequences. Each frame is d
 - **Referred by:** [text_field](./text_field.hpp.skel.md)
 - **Referred by:** [file_dialog_test](../../tests/file_dialog_test.cpp.skel.md)
 - **Referred by:** [text_field_test](../../tests/text_field_test.cpp.skel.md)
+- **Referred by:** [prompt_test](../../tests/prompt_test.cpp.skel.md)
 
 ### function: resize
 

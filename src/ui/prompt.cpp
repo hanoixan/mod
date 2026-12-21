@@ -361,8 +361,13 @@ void Prompt::render(Screen& screen, Rect area) const {
             skipped += text_columns(std::string_view(f.text).substr(from, n));
             from += n;
         }
-        const Attr text_attr = f.all ? Attr{bar.fg, bar.bg, static_cast<std::uint8_t>(bar.flags ^ kReverse)} : bar;
+        // The text being edited looks like the document's text, not the bar, so the cursor
+        // stands out on it; one cell after it too, where the cursor sits at the end. Select
+        // All shows it in the selection's look.
+        const Attr plain = on_page(attr_for(Style::Default));
+        const Attr text_attr = f.all ? on_page(attr_for(Style::selection)) : plain;
         col = screen.print(row, col, right, std::string_view(f.text).substr(from), text_attr);
+        if (col < right) screen.print(row, col, right, " ", plain);  // not counted: the bar's layout is the text's
         if (active) screen.set_cursor(row, field_start + cursor_col - skipped, true);
         return col;
     };

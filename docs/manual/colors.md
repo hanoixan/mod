@@ -114,7 +114,7 @@ The editor shows a modifier's sample as a variable with the modifier on.
 | `selection` | The selection, over the text's own look | `reverse` |
 | `gutter` | Line numbers | `dim` |
 | `gutterCurrent` | The current line's number, and headings in panels | `bold` |
-| `status` | The status line of the view you are in | `black on-bright-white` |
+| `status` | The status line of the view you are in, and the prompt bar (the text you type in it is drawn as `text`) | `black on-bright-white` |
 | `statusUnfocused` | The status lines of the other split views | `white on-bright-black` |
 | `menu` | The menu bar and open menus | `black on-bright-white` |
 | `menuSelected` | The selected menu item | `bold black on-bright-blue` |

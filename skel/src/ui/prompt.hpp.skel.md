@@ -39,6 +39,7 @@ The bottom-of-screen input bar and its modal overlays. It is a single reusable l
 - **Access:** App routes keys here while it is open. The prompt has focus over the editor but not over the menu.
 - **Referred by:** [app](../app/app.hpp.skel.md)
 - **Referred by:** [prompt (implementation)](./prompt.cpp.skel.md)
+- **Referred by:** [prompt_test](../../tests/prompt_test.cpp.skel.md)
 
 ### function: open
 
@@ -79,7 +80,7 @@ The bottom-of-screen input bar and its modal overlays. It is a single reusable l
 
 - **Inputs:** none.
 - **Returns:** `bool`: false when closed or an info prompt.
-- **State changes:** marks the active field's whole text selected (nothing, when empty), drawn in reverse. The next key ends it: a printable character replaces the text, Backspace or Delete empties it, and any other key (Tab, Enter, F3, an Alt toggle…) acts as usual and ends the selection on every field; a paste replaces the text.
+- **State changes:** marks the active field's whole text selected (nothing, when empty), drawn in the `selection` look. The next key ends it: a printable character replaces the text, Backspace or Delete empties it, and any other key (Tab, Enter, F3, an Alt toggle…) acts as usual and ends the selection on every field; a paste replaces the text.
 - **Access:** App, for Select All while a prompt is open.
 
 ### function: handle_event
@@ -100,5 +101,5 @@ The bottom-of-screen input bar and its modal overlays. It is a single reusable l
 
 - **Inputs:** a `Screen&`; `area`: the rows App gives it (one row, two for `replace`, at the screen's bottom below the status lines; most of the screen for `info`, drawn over what is above the bottom band). `rows_wanted(screen_rows, screen_cols)` tells App how many rows the open prompt needs. The `info` overlay is drawn over the text area without shrinking it, so opening and closing it never scrolls the text.
 - **Returns:** nothing.
-- **State changes:** draws the prompt and places the cursor. The find bar's right side holds its toggles, each with its key and `[x]` when on: `[ ] Regex Alt+R  [x] Case Alt+C  [ ] Word Alt+W` (Case is on when the search matches case), shortened to `[ ]R [x]C [ ]W` when the bar cannot hold them with ten columns to spare for the field; before them the match count from [Searcher.count](../search/search.hpp.skel.md#function-step_count): `3 of 17`, `17 matches` before the current one is reached, `…` after the total while counting, `+` past the cap, `no matches`; an error message replaces the count. Toggles are drawn bold when on, and their cells recorded for `click`.
+- **State changes:** draws the prompt and places the cursor. The label and the rest of the bar are in the `status` look; the text being edited, and one cell after it where the cursor sits at its end, are in the document's text look (`text` on the `page`, as [EditorView](./editor_view.hpp.skel.md) draws it), neither bold nor reversed, so the cursor stands out on it. The find bar's right side holds its toggles, each with its key and `[x]` when on: `[ ] Regex Alt+R  [x] Case Alt+C  [ ] Word Alt+W` (Case is on when the search matches case), shortened to `[ ]R [x]C [ ]W` when the bar cannot hold them with ten columns to spare for the field; before them the match count from [Searcher.count](../search/search.hpp.skel.md#function-step_count): `3 of 17`, `17 matches` before the current one is reached, `…` after the total while counting, `+` past the cap, `no matches`; an error message replaces the count. Toggles are drawn bold when on, and their cells recorded for `click`.
 - **Access:** App.render.
